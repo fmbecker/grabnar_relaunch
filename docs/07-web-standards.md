@@ -27,8 +27,8 @@ Was bereits dem heutigen Stand entspricht und so bleiben soll:
 - CSP als `<meta>` mit Hashes für eigene Inline-Skripte (`astro.config.ts`, `src/lib/csp.ts`),
   Sicherheits-Header in `deploy/nginx/security-headers.conf`.
 - Zwei-Klick-Lösung für das Bewerberportal über `<template>` (`blocks/JobEmbed.astro`).
-- Leaflet erst beim Hereinscrollen per `IntersectionObserver`, Tiles über den eigenen
-  Proxy (`blocks/Map.astro`).
+- MapLibre erst beim Hereinscrollen per `IntersectionObserver`, Vektorkacheln über den
+  eigenen Proxy (`blocks/Map.astro`).
 - WebP-Renditions mit `srcset`/`sizes`/`fetchpriority`/`decoding` (`ui/Picture.astro`,
   `cms/blocks/images.py`).
 - Flüssige Typo über `clamp()`, sichtbare `:focus-visible`-Ringe, `prefers-reduced-motion`.

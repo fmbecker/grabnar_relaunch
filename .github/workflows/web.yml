@@ -40,6 +40,9 @@ jobs:
       - name: Tracking events vs. Umami reports (deploy/umami/reports.json)
         working-directory: web
         run: pnpm check:tracking
+      - name: Map style vs. MapLibre style spec (src/lib/map-style.ts)
+        working-directory: web
+        run: pnpm check:map-style
       - name: Build against seeded CMS
         working-directory: web
         env:
