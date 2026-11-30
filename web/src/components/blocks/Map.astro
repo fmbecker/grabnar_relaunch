@@ -136,10 +136,21 @@ const fade = [
     // `maplibregl-compact-show` alongside the compact class. One click on its own summary folds
     // it exactly as the control's own toggle does, which is safer than taking its classes apart;
     // the check keeps that click from unfolding it should a later version start folded.
-    const attrib = box.querySelector(".maplibregl-ctrl-attrib");
-    if (attrib?.classList.contains("maplibregl-compact-show")) {
+    //
+    // It has to wait for the data: while the attribution has no text, the control marks itself
+    // empty and sets no open state at all, so folding right after the map is built would find
+    // nothing to fold. Once folded it stays folded – the control only opens a line that is not
+    // compact yet.
+    const fold = () => {
+      const attrib = box.querySelector(".maplibregl-ctrl-attrib");
+      if (!attrib?.classList.contains("maplibregl-compact-show")) return false;
       attrib.querySelector<HTMLElement>(".maplibregl-ctrl-attrib-button")?.click();
-    }
+      return true;
+    };
+    const foldOnData = () => {
+      if (fold()) map.off("data", foldOnData);
+    };
+    map.on("data", foldOnData);
 
     map.touchZoomRotate.disableRotation();
     map.once("click", () => map.scrollZoom.enable());
