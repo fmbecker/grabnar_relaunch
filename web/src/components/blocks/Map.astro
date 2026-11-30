@@ -132,6 +132,24 @@ const fade = [
     map.once("click", () => map.scrollZoom.enable());
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
+    // From lg the fade lies over the left of the map, and the address would start out under it.
+    // MapLibre centres on the viewport minus its padding, so padding on the left moves the
+    // position to the right: for it to land at WHERE of the width, the padding has to be
+    // 2 * WHERE - 1 of it. WHERE sits past the 80% at which the fade in `fade` above has run
+    // out, so the pin starts out on open map. Below lg nothing covers the map and it stays
+    // centred. Dragging stays free either way – the padding moves the camera, it does not lock it.
+    const WHERE = 0.82;
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const aside = () => ({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: wide.matches ? box.clientWidth * (2 * WHERE - 1) : 0,
+    });
+    map.setPadding(aside());
+    wide.addEventListener("change", () => map.setPadding(aside()));
+    map.on("resize", () => map.setPadding(aside()));
+
     // No image marker: an inline pin keeps img-src at 'self' and needs no asset path.
     const pin = document.createElement("div");
     pin.innerHTML =
