@@ -16,6 +16,7 @@ import type {
   FilterSpecification,
   LineLayerSpecification,
   StyleSpecification,
+  SymbolLayerSpecification,
 } from "maplibre-gl";
 
 /** Our own origin, proxied to OpenFreeMap by Nginx; the release path inside is rewritten there. */
@@ -37,6 +38,14 @@ const MAJOR = ["motorway", "trunk"];
 const MEDIUM = ["primary", "secondary"];
 const MINOR = ["tertiary", "minor", "street", "service", "residential", "unclassified", "living_street"];
 
+// Place classes of the schema, in two groups by the zoom at which they are worth reading: the
+// town itself, and what is named inside or next to it. Villages belong to the second group – at
+// the zoom where the first group is drawn, every village around Stuttgart would be in the way.
+// Country, state and continent are left out: an address map does not need to write "Deutschland"
+// across Stuttgart.
+const TOWNS = ["city", "town"];
+const DISTRICTS = ["suburb", "quarter", "neighbourhood", "village"];
+
 const INK = {
   // brand-50, the background of the block the map lies in (blocks/Map.astro): where the fade
   // frees the text, map ground and block background have to be the same colour, or the edge of
@@ -49,6 +58,9 @@ const INK = {
   medium: "#5c9cd0",
   minor: "#8bc1e5",
   label: "#21588b",
+  // Districts one step lighter than the town they sit in, so the two can be told apart at a
+  // glance where both are on the map.
+  labelMinor: "#4f86bb",
   labelHalo: "#ffffff",
 };
 
@@ -82,7 +94,48 @@ function roads(id: string, classes: string[], color: string, stops: Stop[]): Lin
   };
 }
 
-/** The complete style. `labels` draws street names, which only make sense from zoom 14. */
+/**
+ * One symbol layer per place group. Point labels, unlike the street names, which run along their
+ * line – and with their own zoom range each: the town carries the map as long as it is small
+ * enough to be read whole, the districts take over as it grows, the street names from 14.
+ */
+function places(
+  id: string,
+  classes: string[],
+  color: string,
+  size: Stop[],
+  minzoom: number,
+  maxzoom?: number,
+): SymbolLayerSpecification {
+  const filter = [
+    "all",
+    ["==", ["geometry-type"], "Point"],
+    ["in", ["get", "class"], ["literal", classes]],
+  ] as FilterSpecification;
+  const textSize = ["interpolate", ["linear"], ["zoom"], ...size.flat()] as ExpressionSpecification;
+  return {
+    id,
+    type: "symbol",
+    source: "basemap",
+    "source-layer": "place",
+    minzoom,
+    ...(maxzoom === undefined ? {} : { maxzoom }),
+    filter,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": FONT,
+      "text-size": textSize,
+      "text-letter-spacing": 0.04,
+      "text-max-width": 8,
+    },
+    paint: { "text-color": color, "text-halo-color": INK.labelHalo, "text-halo-width": 1.6 },
+  };
+}
+
+/**
+ * The complete style. `labels` draws the names: towns and districts, which are what a map zoomed
+ * out has to show, and the street names, which only make sense from zoom 14.
+ */
 export function mapStyle(labels = true): StyleSpecification {
   const style: StyleSpecification = {
     version: 8,
@@ -124,6 +177,12 @@ export function mapStyle(labels = true): StyleSpecification {
     ],
   };
   if (labels) {
+    // Towns, then districts, then the street names. Their zoom ranges hardly overlap, so the
+    // three rarely compete for the same spot and MapLibre seldom has to drop one of them.
+    style.layers.push(
+      places("place-towns", TOWNS, INK.label, [[5, 11], [9, 14], [13, 18]], 4, 13),
+      places("place-districts", DISTRICTS, INK.labelMinor, [[11, 10], [14, 13], [16, 15]], 11, 16),
+    );
     style.layers.push({
       id: "road-labels",
       type: "symbol",

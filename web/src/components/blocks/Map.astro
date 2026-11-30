@@ -127,6 +127,10 @@ const fade = [
       // MapLibre switches its own animations off under prefers-reduced-motion
       // (`respectPrefersReducedMotion`, on by default). The tile cross-fade is not one of them.
       fadeDuration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300,
+      // The attribution starts as the "i" button and opens on click. It has to stay reachable –
+      // it names OpenStreetMap and OpenMapTiles, which their licences require – but on a block
+      // this size the full line would run halfway across the map.
+      attributionControl: { compact: true },
     });
     map.touchZoomRotate.disableRotation();
     map.once("click", () => map.scrollZoom.enable());
