@@ -132,6 +132,15 @@ const fade = [
       // this size the full line would run halfway across the map.
       attributionControl: { compact: true },
     });
+    // `compact: true` only makes the attribution foldable – MapLibre still opens it, by setting
+    // `maplibregl-compact-show` alongside the compact class. One click on its own summary folds
+    // it exactly as the control's own toggle does, which is safer than taking its classes apart;
+    // the check keeps that click from unfolding it should a later version start folded.
+    const attrib = box.querySelector(".maplibregl-ctrl-attrib");
+    if (attrib?.classList.contains("maplibregl-compact-show")) {
+      attrib.querySelector<HTMLElement>(".maplibregl-ctrl-attrib-button")?.click();
+    }
+
     map.touchZoomRotate.disableRotation();
     map.once("click", () => map.scrollZoom.enable());
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
