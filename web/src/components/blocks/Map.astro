@@ -3,9 +3,9 @@
  * MapBlock: our address, with the map of the location behind it.
  *
  * From lg the map fills the whole block and carries the text; a horizontal fade frees the column
- * the text stands in, the same mask the picture in Cta.astro uses. Below lg nothing is behind
- * anything: the map becomes a band under the text, because a text column over a map that narrow
- * would leave neither of them room.
+ * the text stands in, as the picture in Cta.astro is freed. Below lg nothing is behind anything:
+ * the map becomes a band under the text, because a text column over a map that narrow would leave
+ * neither of them room.
  *
  * Vector tiles with a style of our own (lib/map-style.ts), both from our own origin: the tiles
  * through the `/map-tiles/` proxy, the glyphs from public/map-fonts (deploy/nginx/site.conf). So
@@ -29,13 +29,20 @@ const osm = hasPosition
   : `https://www.openstreetmap.org/search?query=${q}`;
 const where = `${contact.company_name}, ${contact.street}, ${contact.postal_code} ${contact.city}`;
 
-// Map layer. Below lg a band under the text: full width, nothing fades, because no text stands on
-// it. From lg it moves behind the text over the whole block, and only there does the left edge
-// dissolve horizontally. The text column ends at about half the width, where the map is still
-// around a quarter opaque – the same measure as in Cta.astro, which fades a photo this way.
-const layer = [
-  "mt-10 aspect-[4/3] sm:aspect-[2/1] lg:absolute lg:inset-0 lg:mt-0 lg:aspect-auto",
-  "lg:[mask-image:linear-gradient(to_right,transparent_38%,black_80%)]",
+// Map layer. Below lg a band under the text: full width, nothing over it, because no text stands
+// on it. From lg it moves behind the text over the whole block.
+const layer = "mt-10 aspect-[4/3] sm:aspect-[2/1] lg:absolute lg:inset-0 lg:mt-0 lg:aspect-auto";
+
+// The fade that frees the text, from lg only. Cta.astro cuts its photo back with mask-image, and
+// this block did the same at first: in Firefox 150 the map was then gone at desktop width, while
+// every narrower layout – the one without the mask – drew it. So the gradient now lies over the
+// map in the block's own colour instead of cutting the element that holds MapLibre's canvas: the
+// same picture, one layer higher, and no mask over a WebGL canvas. The text column ends at about
+// half the width, where the map is still around a quarter covered. It lets every pointer event
+// through, or it would swallow dragging and the controls underneath it.
+const fade = [
+  "pointer-events-none hidden lg:absolute lg:inset-0 lg:block",
+  "lg:[background-image:linear-gradient(to_right,var(--color-brand-50)_38%,transparent_80%)]",
 ];
 ---
 <section class="section relative isolate overflow-hidden bg-brand-50 lg:min-h-[32rem]">
@@ -55,14 +62,17 @@ const layer = [
     </div>
   </div>
   {hasPosition ? (
-    <div
-      class:list={layer}
-      data-map
-      data-lat={String(lat)}
-      data-lon={String(lon)}
-      data-zoom={String(value.zoom)}
-      aria-label={`Karte mit dem Standort ${where}`}
-    ></div>
+    <Fragment>
+      <div
+        class:list={layer}
+        data-map
+        data-lat={String(lat)}
+        data-lon={String(lon)}
+        data-zoom={String(value.zoom)}
+        aria-label={`Karte mit dem Standort ${where}`}
+      ></div>
+      <div class:list={fade} aria-hidden="true"></div>
+    </Fragment>
   ) : (
     <div class="container-x mt-10 lg:mt-0">
       <p class="text-sm text-ink-700">
