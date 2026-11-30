@@ -134,15 +134,30 @@ Seed: `cms/fixtures/dev.json` mit Beispielseiten für alle Blocks, damit das Fro
 ## Datenschutz
 
 - Keine externen Requests im Frontend (Fonts, Maps, Analytics) ohne Consent.
-- Karte: selbst gehostetes Leaflet (`web/src/components/blocks/Map.astro`), Kacheln über den
-  eigenen Proxy `/tiles/` in `deploy/nginx/site.conf`. Dadurch kein Request des Besucher-Browsers
-  an Dritte, die CSP bleibt bei `img-src 'self'`, und es braucht kein Consent-Overlay.
-  Die [OSMF-Tile-Policy](https://operations.osmfoundation.org/policies/tiles/) erlaubt einen
-  Cache-Proxy mit erkennbarem User-Agent, korrektem Referer und mindestens 7 Tagen Cache –
-  alles gesetzt. Sie sagt aber auch zu: kein SLA, und gerade gewerblichen Seiten kann der
-  Zugang ohne Vorankündigung entzogen werden. Fällt er aus, zeigt die Karte leere Kacheln;
-  Adresse und OSM-Link bleiben. Ausweichwege dann: ein anderer OSM-Tile-Anbieter hinter
-  demselben Proxy (nur die `proxy_pass`-Zeile) oder ein statisches Kartenbild.
+- Karte: selbst gehostetes MapLibre (`web/src/components/blocks/Map.astro`) mit einem eigenen
+  Vektorstil (`web/src/lib/map-style.ts`). Kacheln über den eigenen Proxy `/map-tiles/` in
+  `deploy/nginx/site.conf`, Schriften als eigene Dateien in `web/public/map-fonts/`. Dadurch kein
+  Request des Besucher-Browsers an Dritte, die CSP bleibt bei `default-src 'self'`, und es braucht
+  kein Consent-Overlay.
+  Die Kacheln kommen von [OpenFreeMap](https://openfreemap.org/) (Schema OpenMapTiles, kein
+  Schlüssel, keine Registrierung). Der Proxy holt zuerst den Kachelindex `/map-tiles/planet` und
+  schreibt darin mit `sub_filter` die Adresse der Kacheln auf unsere eigene um – deren Pfad
+  enthält den Datenstand (`20261122_124456_pt`), der sich bei jedem Import ändert und deshalb
+  nicht fest eingetragen werden kann. Index 6 Stunden, Kacheln 30 Tage im Cache.
+  **Kein SLA:** OpenFreeMaps Nutzungsbedingungen (Stand Februar 2025) sagen zu gewerblicher
+  Nutzung nichts und sichern keine Verfügbarkeit zu. Fällt der Dienst aus, bleibt die Karte leer;
+  Adresse und OSM-Link bleiben. Ausweichwege dann:
+  1. ein anderer OpenMapTiles-Anbieter hinter demselben Proxy – nur die `proxy_pass`-Zeilen, der
+     Stil passt weiter, weil das Schema dasselbe ist;
+  2. ein selbst gehosteter Auszug als `.pmtiles` (Protomaps). Das macht uns ganz unabhängig,
+     braucht aber einen **neuen Stil**: Protomaps hat ein eigenes Schema (`roads`/`kind_detail`
+     statt `transportation`/`class`), unser Stil zeichnet darauf nichts.
+  Der frühere Weg – Rasterkacheln von `tile.openstreetmap.org` hinter demselben Proxy – ist in der
+  Git-Historie (`deploy/nginx/site.conf` vor dem Umbau). Die
+  [OSMF-Tile-Policy](https://operations.osmfoundation.org/policies/tiles/) gilt für ihn weiter.
+- Kartenschriften: `web/public/map-fonts/NotoSans/0-255.pbf` ist Noto Sans als Glyphen-Atlas,
+  nur Latin-1 – genug für deutsche Straßennamen und 76 KB statt 200 KB. Lizenz (OFL 1.1) liegt
+  als `web/public/map-fonts/OFL.txt` daneben, wie die Lizenz es verlangt.
 - Bewerbungsdaten: Löschfrist (z. B. 6 Monate) als Management-Command `purge_applications`, im Admin dokumentiert.
 - Analytics falls gewünscht: selbst gehostetes Plausible/Umami, cookielos.
 

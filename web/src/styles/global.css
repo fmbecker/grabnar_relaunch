@@ -75,7 +75,7 @@
      calmer, and it also kills colour transitions on links and buttons, which are not motion
      and should keep working. Only spatial movement is switched off – here the smooth scroll,
      elsewhere with `motion-reduce:` where the movement actually is (ServiceGrid, Faq,
-     Header) and in JavaScript for Leaflet, which builds its animations at runtime. */
+     Header) and in JavaScript for MapLibre, which builds its animations at runtime. */
   html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
