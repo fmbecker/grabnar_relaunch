@@ -1,9 +1,12 @@
 """Show submissions inside the Wagtail admin (Snippets) so editors don't need /django-admin/."""
 
+from django.urls import path
+from wagtail import hooks
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
 from forms_api.models import ApplicationSubmission, ContactSubmission
+from forms_api.views import download_cv
 
 
 class ContactSubmissionViewSet(SnippetViewSet):
@@ -34,3 +37,9 @@ class SubmissionsGroup(SnippetViewSetGroup):
 
 
 register_snippet(SubmissionsGroup)
+
+
+@hooks.register("register_admin_urls")
+def register_cv_download():
+    # Under /admin/ so Wagtail's login requirement applies: /admin/forms/application/<id>/cv/
+    return [path("forms/application/<int:pk>/cv/", download_cv, name="forms_application_cv")]
