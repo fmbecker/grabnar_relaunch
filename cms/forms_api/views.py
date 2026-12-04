@@ -16,7 +16,11 @@ import time
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.core.mail import EmailMessage
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from rest_framework import serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -27,6 +31,10 @@ from forms_api.models import ApplicationSubmission, ContactSubmission
 
 log = logging.getLogger(__name__)
 MIN_FILL_SECONDS = 3
+
+# Leading bytes of the accepted upload types. The browser-declared content type is only a
+# claim; the file itself decides. A .docx is a zip archive.
+_UPLOAD_SIGNATURES = {b"%PDF-": ".pdf", b"PK\x03\x04": ".docx"}
 
 
 class AntiSpamMixin(serializers.Serializer):
@@ -90,9 +98,22 @@ class ApplicationSerializer(AntiSpamMixin, serializers.ModelSerializer):
             return file
         if file.size > settings.FORMS_MAX_UPLOAD_BYTES:
             raise serializers.ValidationError(_("Die Datei ist zu groß (max. 10 MB)."))
-        if file.content_type not in settings.FORMS_ALLOWED_UPLOAD_TYPES:
+        suffix = _detect_upload_suffix(file)
+        if file.content_type not in settings.FORMS_ALLOWED_UPLOAD_TYPES or suffix is None:
             raise serializers.ValidationError(_("Bitte nur PDF- oder Word-Dateien hochladen."))
+        # The stored name never takes anything from the visitor's file name.
+        file.name = f"lebenslauf{suffix}"
         return file
+
+
+def _detect_upload_suffix(file) -> str | None:
+    file.seek(0)
+    head = file.read(8)
+    file.seek(0)
+    for signature, suffix in _UPLOAD_SIGNATURES.items():
+        if head.startswith(signature):
+            return suffix
+    return None
 
 
 def _strip_meta(data: dict) -> dict:
@@ -182,5 +203,24 @@ class ApplicationView(BaseFormView):
     def render_mail(self, instance) -> str:
         body = super().render_mail(instance)
         if instance.cv:
-            body += f"\nLebenslauf: {settings.WAGTAILADMIN_BASE_URL}{instance.cv.url}"
+            body += f"\nLebenslauf: {settings.WAGTAILADMIN_BASE_URL}{instance.cv_admin_url}"
         return body
+
+
+def download_cv(request, pk: int):
+    """Hand an application's CV to a logged-in editor allowed to see applications.
+
+    Nginx denies /media/applications/ outright, so this view is the only way to the files.
+    It is registered under /admin/ (wagtail_hooks.py): Wagtail's admin login and, where it is
+    switched on, Nginx's basic auth guard it before this permission check runs.
+    """
+    if not request.user.has_perm("forms_api.view_applicationsubmission"):
+        raise PermissionDenied
+    submission = get_object_or_404(ApplicationSubmission, pk=pk)
+    if not submission.cv:
+        raise Http404("No CV attached")
+    suffix = submission.cv.name.rsplit(".", 1)[-1].lower()
+    filename = f"Lebenslauf-{slugify(submission.name) or submission.pk}.{suffix}"
+    response = FileResponse(submission.cv.open("rb"), as_attachment=True, filename=filename)
+    response["Cache-Control"] = "private, no-store"
+    return response
