@@ -35,6 +35,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # buildx stores its layer cache in the Actions cache service, and writing there needs this
+      # scope. An explicit permissions block drops every right it does not name, which is what the
+      # image job hit as "cache write denied: token has no writable scopes".
+      actions: write
     concurrency:
       group: cms-image-${{ github.ref }}
       cancel-in-progress: false
@@ -72,7 +76,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=cms
-          cache-to: type=gha,scope=cms,mode=max
+          # Only the run that pushes writes the cache. A commit on a branch with an open pull
+          # request starts two runs seconds apart (push and pull_request); both built into the same
+          # scope and raced for the same reservation, which failed whichever lost. Every run still
+          # reads the cache, so nothing gets slower.
+          cache-to: ${{ env.PUSH == 'true' && 'type=gha,scope=cms,mode=max' || '' }}
       - name: Summary
         if: env.PUSH == 'true'
         run: |
