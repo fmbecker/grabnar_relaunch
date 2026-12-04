@@ -42,6 +42,7 @@ Legende: 🤖 kann Claude Code weitgehend allein · 👤 braucht Felix (Zugänge
 - [x] 🤖 Alle Block-Komponenten in `src/components/blocks/` (zunächst unstyled, dann Design)
 - [x] 🤖 Islands: `ContactForm.tsx` (Kontakt + Bewerbung in einer Komponente, `variant`), `JobFilter.tsx`
 - [x] 🤖 `Seo.astro`, Sitemap, JSON-LD (`LocalBusiness`, `JobPosting`)
+- [x] 🤖 `/llms.txt` (llmstxt.org) beim Build aus dem CMS: Firma, Kontakt, Leistungen mit Kurztext, Unternehmensseiten; Footer-Seiten unter „Optional“; auf Staging nur ein Hinweis (`web/src/lib/llms.ts`)
 - [x] 🤖 Nginx-`map`-Generierung aus der Redirects-API (`web/scripts/redirects.mjs`)
 - [x] 🤖 Live-Vorschau: `/preview/` als Astro-SSR-Route (`@astrojs/node`), API `/api/v2/page_preview/`, Dienst `grabnar-preview.service`, Nginx-Route; E2E-Test `e2e/preview_admin.py` (bestehende + neue Seite, Live-Update beim Tippen)
 - [x] 🤖 GitHub-Workflow `web.yml`
