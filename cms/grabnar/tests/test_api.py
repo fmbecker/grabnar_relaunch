@@ -543,3 +543,79 @@ def test_image_api_serialises_both_sets(client):
         for c in candidates:
             assert round(c["width"] / c["height"], 2) == round(expected, 2), (name, c)
     assert isinstance(image["renditions"]["full"], dict)  # not a srcset candidate
+
+
+def _application(cv_bytes: bytes, content_type: str = "application/pdf", filename: str = "cv.pdf"):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return {
+        "name": "Erika Muster",
+        "email": "erika@example.com",
+        "consent": "true",
+        "started_at": "1",
+        "cv": SimpleUploadedFile(filename, cv_bytes, content_type=content_type),
+    }
+
+
+def test_application_cv_checked_by_content_not_declared_type(client, settings, tmp_path):
+    from forms_api.models import ApplicationSubmission
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    fake = client.post(
+        "/api/forms/application/",
+        _application(b"<svg onload=alert(1)>", filename="cv.html"),
+    )
+    assert fake.status_code == 400 and "cv" in fake.json()["errors"]
+    assert not ApplicationSubmission.objects.exists()
+
+    ok = client.post(
+        "/api/forms/application/", _application(b"%PDF-1.7 test", filename="evil.html")
+    )
+    assert ok.status_code == 201
+    stored = ApplicationSubmission.objects.get().cv.name
+    assert stored.startswith("applications/") and stored.endswith(".pdf")
+
+
+def test_cv_download_needs_permission(client, settings, tmp_path, mailoutbox):
+    from django.contrib.auth.models import Permission, User
+
+    from forms_api.models import ApplicationSubmission
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.FORMS_NOTIFY_EMAILS = ["team@example.com"]
+    client.post("/api/forms/application/", _application(b"%PDF-1.7 test"))
+    sub = ApplicationSubmission.objects.get()
+    url = f"/admin/forms/application/{sub.pk}/cv/"
+    assert sub.cv_admin_url == url
+    assert url in mailoutbox[0].body and "/media/" not in mailoutbox[0].body
+
+    assert client.get(url)["Location"].startswith("/admin/login/")
+
+    editor = User.objects.create_user("editor", password="x")
+    editor.user_permissions.add(Permission.objects.get(codename="access_admin"))
+    client.force_login(editor)
+    denied = client.get(url)  # Wagtail turns PermissionDenied into a redirect to the dashboard
+    assert denied.status_code == 302 and denied["Location"] == "/admin/"
+
+    editor.user_permissions.add(Permission.objects.get(codename="view_applicationsubmission"))
+    editor = User.objects.get(pk=editor.pk)  # drop the permission cache
+    client.force_login(editor)
+    res = client.get(url)
+    assert res.status_code == 200
+    assert res["Content-Disposition"].startswith("attachment;")
+    assert "Lebenslauf-erika-muster.pdf" in res["Content-Disposition"]
+    assert b"".join(res.streaming_content).startswith(b"%PDF-")
+
+
+def test_admin_views_link_cv_download_not_media(admin_client, settings, tmp_path):
+    from forms_api.models import ApplicationSubmission
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    admin_client.post("/api/forms/application/", _application(b"%PDF-1.7 test"))
+    sub = ApplicationSubmission.objects.get()
+    for page in (
+        f"/admin/snippets/forms_api/applicationsubmission/inspect/{sub.pk}/",
+        f"/django-admin/forms_api/applicationsubmission/{sub.pk}/change/",
+    ):
+        html = admin_client.get(page).content.decode()
+        assert sub.cv_admin_url in html and "/media/applications/" not in html, page

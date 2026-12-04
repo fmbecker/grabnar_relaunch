@@ -4,6 +4,8 @@ import uuid
 from pathlib import Path
 
 from django.db import models
+from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 
@@ -47,3 +49,14 @@ class ApplicationSubmission(SubmissionBase):
     class Meta(SubmissionBase.Meta):
         verbose_name = _("Bewerbung")
         verbose_name_plural = _("Bewerbungen")
+
+    @property
+    def cv_admin_url(self) -> str:
+        """Download link for editors; /media/applications/ itself is closed (deploy/nginx)."""
+        return reverse("forms_application_cv", args=[self.pk]) if self.cv else ""
+
+    def get_cv_display(self) -> str:
+        # Picked up by Wagtail's inspect view instead of the raw file URL.
+        if not self.cv:
+            return "-"
+        return format_html('<a href="{}">{}</a>', self.cv_admin_url, _("Lebenslauf herunterladen"))
