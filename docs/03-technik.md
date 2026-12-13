@@ -24,7 +24,7 @@ Geprüfte Alternativen:
 - Site-Settings per API: eigener kleiner Endpunkt `/api/v2/settings/` (Wagtail liefert Settings nicht von Haus aus).
 - Redirects per API: `/api/v2/redirects/` → Frontend erzeugt daraus `_redirects` (Cloudflare/Netlify) bzw. Nginx-Map beim Build.
 - Preview: `wagtail-headless-preview` (Setting **`WAGTAIL_HEADLESS_PREVIEW`**, `CLIENT_URLS.default = FRONTEND_URL + "/preview/"`). Endpunkt `/api/v2/page_preview/?content_type=&token=` liefert den ungespeicherten Entwurf (Token ist signiert, Antwort `no-store`). Details im Abschnitt „Live-Vorschau“.
-- Formulare: `cms/forms_api/` als Django-Views (DRF optional): `POST /api/forms/contact/`, `POST /api/forms/application/` (multipart, Lebenslauf max. 10 MB, erlaubte Typen PDF/DOCX). Speicherung als `FormSubmission`-Model im Admin + Mail an Firma. Spam-Schutz: Honeypot + Zeitstempel, kein externes CAPTCHA.
+- Formulare: `cms/forms_api/` als Django-Views (DRF optional): `POST /api/forms/contact/`, `POST /api/forms/application/` (multipart, Lebenslauf max. 10 MB, erlaubte Typen PDF/DOCX). Speicherung als `FormSubmission`-Model im Admin + Mail an Firma; die Bewerbungsmail nimmt den Lebenslauf bis 8 MB als Anhang mit (`FORMS_MAIL_ATTACH_MAX_BYTES`), darüber nur den Download-Link ins Admin. Spam-Schutz: Honeypot + Zeitstempel, kein externes CAPTCHA.
 - Publish-Hook: `cms/grabnar/signals.py` lauscht auf `page_published`/`page_unpublished` und ruft `FRONTEND_BUILD_HOOK_URL` (Deploy-Hook) auf, mit 60 s Debounce.
 - Deployment: `cms/Dockerfile` (gunicorn), `docker-compose.yml` mit `cms`, `db`, optional `nginx`. Admin nur über VPN/IP-Allowlist oder Basic-Auth vor `/admin/`.
 

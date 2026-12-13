@@ -3,6 +3,9 @@
 POST /api/forms/contact/      JSON or form-encoded
 POST /api/forms/application/  multipart (optional cv upload)
 
+The application notification carries the CV as an attachment up to
+FORMS_MAIL_ATTACH_MAX_BYTES, so the office does not have to log in to read one.
+
 Spam protection without third parties:
   * honeypot field `website` must be empty
   * `started_at` (epoch ms set when the form rendered) must be >= 3 s old
@@ -13,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -35,6 +39,10 @@ MIN_FILL_SECONDS = 3
 # Leading bytes of the accepted upload types. The browser-declared content type is only a
 # claim; the file itself decides. A .docx is a zip archive.
 _UPLOAD_SIGNATURES = {b"%PDF-": ".pdf", b"PK\x03\x04": ".docx"}
+_UPLOAD_MIME = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
 
 
 class AntiSpamMixin(serializers.Serializer):
@@ -116,6 +124,16 @@ def _detect_upload_suffix(file) -> str | None:
     return None
 
 
+def _cv_filename(submission) -> str:
+    """Name the recipient sees – for the attachment and for the download in the admin.
+
+    The stored name carries nothing from the visitor (see ApplicationSerializer.validate_cv),
+    so it is built here from the applicant's name instead.
+    """
+    suffix = Path(submission.cv.name).suffix.lower()
+    return f"Lebenslauf-{slugify(submission.name) or submission.pk}{suffix}"
+
+
 def _strip_meta(data: dict) -> dict:
     return {k: v for k, v in data.items() if k not in {"website", "started_at", "consent"}}
 
@@ -131,7 +149,7 @@ def _site_host() -> str:
     return urlsplit(settings.FRONTEND_URL).hostname or "der Website"
 
 
-def _notify(subject: str, body: str, reply_to: str = "") -> bool:
+def _notify(subject: str, body: str, reply_to: str = "", attachments=()) -> bool:
     to = settings.FORMS_NOTIFY_EMAILS
     if not to:
         log.warning("FORMS_NOTIFY_EMAIL not set; submission stored but no mail sent")
@@ -145,6 +163,7 @@ def _notify(subject: str, body: str, reply_to: str = "") -> bool:
             settings.DEFAULT_FROM_EMAIL,
             to,
             reply_to=[reply_to] if reply_to else None,
+            attachments=list(attachments),
         ).send(fail_silently=False)
         return True
     except Exception:  # noqa: BLE001 - never lose the submission because mail failed
@@ -169,15 +188,20 @@ class BaseFormView(APIView):
         instance = serializer.Meta.model(**_strip_meta(serializer.validated_data))
         instance.ip_hash = _ip_hash(request)
         instance.save()
+        attachments = self.mail_attachments(instance)
         instance.notified = _notify(
             self.subject.format(host=_site_host()),
-            self.render_mail(instance),
+            self.render_mail(instance, attachments),
             reply_to=getattr(instance, "email", "") or "",
+            attachments=attachments,
         )
         instance.save(update_fields=["notified"])
         return Response({"ok": True, "id": instance.pk}, status=status.HTTP_201_CREATED)
 
-    def render_mail(self, instance) -> str:
+    def mail_attachments(self, instance) -> list[tuple[str, bytes, str]]:
+        return []
+
+    def render_mail(self, instance, attachments=()) -> str:
         lines = [
             f"{f.verbose_name}: {getattr(instance, f.name)}" for f in self.mail_fields(instance)
         ]
@@ -200,10 +224,31 @@ class ApplicationView(BaseFormView):
     serializer_class = ApplicationSerializer
     subject = "Neue Bewerbung über {host}"
 
-    def render_mail(self, instance) -> str:
-        body = super().render_mail(instance)
-        if instance.cv:
-            body += f"\nLebenslauf: {settings.WAGTAILADMIN_BASE_URL}{instance.cv_admin_url}"
+    def mail_attachments(self, instance) -> list[tuple[str, bytes, str]]:
+        """The CV travels with the notification, so nobody has to log in to read an application.
+
+        Over the limit it stays out: the mail would bounce at the receiving server and the
+        notification would be lost, while the file itself is safe in the media directory. The
+        link below is in the body either way, and it is the durable copy – a mailbox is not,
+        and the purge after FORMS_APPLICATION_RETENTION_DAYS cannot reach it.
+        """
+        if not instance.cv or instance.cv.size > settings.FORMS_MAIL_ATTACH_MAX_BYTES:
+            return []
+        suffix = Path(instance.cv.name).suffix.lower()
+        with instance.cv.open("rb") as fh:
+            content = fh.read()
+        mime = _UPLOAD_MIME.get(suffix, "application/octet-stream")
+        return [(_cv_filename(instance), content, mime)]
+
+    def render_mail(self, instance, attachments=()) -> str:
+        body = super().render_mail(instance, attachments)
+        if not instance.cv:
+            return body
+        link = f"{settings.WAGTAILADMIN_BASE_URL}{instance.cv_admin_url}"
+        if attachments:
+            body += f"\nLebenslauf: im Anhang ({attachments[0][0]}), im Admin: {link}"
+        else:
+            body += f"\nLebenslauf: zu groß für den Mailanhang, Download: {link}"
         return body
 
 
@@ -219,8 +264,8 @@ def download_cv(request, pk: int):
     submission = get_object_or_404(ApplicationSubmission, pk=pk)
     if not submission.cv:
         raise Http404("No CV attached")
-    suffix = submission.cv.name.rsplit(".", 1)[-1].lower()
-    filename = f"Lebenslauf-{slugify(submission.name) or submission.pk}.{suffix}"
-    response = FileResponse(submission.cv.open("rb"), as_attachment=True, filename=filename)
+    response = FileResponse(
+        submission.cv.open("rb"), as_attachment=True, filename=_cv_filename(submission)
+    )
     response["Cache-Control"] = "private, no-store"
     return response
