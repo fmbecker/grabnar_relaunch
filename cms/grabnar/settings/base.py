@@ -185,6 +185,10 @@ FORMS_NOTIFY_EMAILS: list[str] = [
     a.strip() for a in env.list("FORMS_NOTIFY_EMAIL", default=[]) if a.strip()
 ]
 FORMS_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+# Bis zu dieser Größe geht der Lebenslauf als Anhang mit der Benachrichtigung raus; darüber
+# bleibt es beim Link ins Admin. Base64 bläht den Anhang um gut ein Drittel auf, 8 MB werden
+# also zu rund 11 MB – damit bleibt Luft unter den üblichen Annahmegrenzen der Mailserver.
+FORMS_MAIL_ATTACH_MAX_BYTES = env.int("FORMS_MAIL_ATTACH_MAX_BYTES", default=8 * 1024 * 1024)
 FORMS_ALLOWED_UPLOAD_TYPES = {
     "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -607,6 +607,64 @@ def test_cv_download_needs_permission(client, settings, tmp_path, mailoutbox):
     assert b"".join(res.streaming_content).startswith(b"%PDF-")
 
 
+def test_application_mail_carries_the_cv(client, settings, tmp_path, mailoutbox):
+    """Der Lebenslauf haengt an der Benachrichtigung.
+
+    Ohne Anhang muss sich jemand ins Admin einloggen, um eine Bewerbung ueberhaupt lesen zu
+    koennen. Der Link bleibt trotzdem in der Mail: er ist die dauerhafte Kopie, das Postfach
+    nicht, und nur die Datei im Medienverzeichnis wird nach der Aufbewahrungsfrist geloescht.
+    """
+    from forms_api.models import ApplicationSubmission
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.FORMS_NOTIFY_EMAILS = ["team@example.com"]
+    assert client.post("/api/forms/application/", _application(b"%PDF-1.7 test")).status_code == 201
+
+    sub = ApplicationSubmission.objects.get()
+    sent = mailoutbox[-1]
+    assert len(sent.attachments) == 1
+    name, content, mime = sent.attachments[0]
+    assert name == "Lebenslauf-erika-muster.pdf"
+    assert content == b"%PDF-1.7 test"
+    assert mime == "application/pdf"
+    assert "im Anhang (Lebenslauf-erika-muster.pdf)" in sent.body
+    assert sub.cv_admin_url in sent.body and "/media/" not in sent.body
+
+
+def test_large_cv_stays_out_of_the_mail(client, settings, tmp_path, mailoutbox):
+    """Zu grosse Anhaenge weist der annehmende Mailserver ab - dann ginge die Mail verloren.
+
+    Die Einsendung samt Datei bleibt gespeichert, die Mail nennt den Grund und verlinkt den
+    Download.
+    """
+    from forms_api.models import ApplicationSubmission
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.FORMS_NOTIFY_EMAILS = ["team@example.com"]
+    settings.FORMS_MAIL_ATTACH_MAX_BYTES = 64
+    assert (
+        client.post("/api/forms/application/", _application(b"%PDF-1.7 " + b"x" * 500)).status_code
+        == 201
+    )
+
+    sub = ApplicationSubmission.objects.get()
+    sent = mailoutbox[-1]
+    assert sent.attachments == []
+    assert "zu groß für den Mailanhang" in sent.body
+    assert sub.cv_admin_url in sent.body
+    assert sub.cv.size == 509  # die Datei selbst ist da
+
+
+def test_contact_mail_has_no_attachment(client, settings, mailoutbox):
+    settings.FORMS_NOTIFY_EMAILS = ["team@example.com"]
+    payload = {"name": "A", "email": "k@example.com", "message": "Hi", "consent": True}
+    assert (
+        client.post("/api/forms/contact/", payload, content_type="application/json").status_code
+        == 201
+    )
+    assert mailoutbox[-1].attachments == []
+
+
 def test_admin_views_link_cv_download_not_media(admin_client, settings, tmp_path):
     from forms_api.models import ApplicationSubmission
 
