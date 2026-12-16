@@ -45,10 +45,19 @@ damit in der Information nach Art. 13 DSGVO.
 
 **R3 – Pflichtangaben im Impressum fehlen.** Das Impressum nennt Anbieter, Vertretung, USt-ID und
 Handelsregister, aber weder Kammer noch Berufsbezeichnung und berufsrechtliche Regelungen
-(§ 5 Abs. 1 Nr. 5 DDG) noch eine Aufsichtsbehörde (§ 5 Abs. 1 Nr. 3 DDG). Gebäudereiniger ist
-zulassungspflichtiges Handwerk (Anlage A HwO), und beworben werden zusätzlich zwei
-erlaubnispflichtige Tätigkeiten: Arbeitnehmerüberlassung (§ 1 AÜG) und Wach- und Schließdienste
-(§ 34a GewO). Betroffen: `/impressum/`, sichtbar auf allen Seiten über die Fußzeile.
+(§ 5 Abs. 1 Nr. 5 DDG) noch eine Aufsichtsbehörde (§ 5 Abs. 1 Nr. 3 DDG). Betroffen:
+`/impressum/`, sichtbar auf allen Seiten über die Fußzeile.
+
+Zur Einordnung, nach Prüfung der Rechtsgrundlagen: Gebäudereiniger ist **kein** zulassungspflichtiges
+Handwerk, sondern steht in Anlage B Abschnitt 1 Nr. 33 HwO – ein früherer Stand dieses Berichts hat
+das falsch als Anlage A geführt. Eine Kammerangabe wird dadurch aber nicht gegenstandslos: Die
+Handwerkerdienste umfassen mit Maler- und Maurerarbeiten, Fliesenlegerarbeiten und Trockenbau
+Gewerke, die in Anlage A stehen (Maler und Lackierer, Maurer und Betonbauer, Fliesen-, Platten- und
+Mosaikleger, je nach Leistungsumfang Stuckateur). Offen ist daher, mit welchen Gewerken der Betrieb
+bei der Handwerkskammer Region Stuttgart geführt wird. Die beiden Erlaubnisse liegen dagegen vor –
+Arbeitnehmerüberlassung nach § 1 AÜG und Bewachung nach § 34a GewO, bestätigt von der Firma am
+30.10.2026 (`docs/02-konzept.md`). Die Erlaubnispflicht löst die Pflicht zur Angabe der
+Aufsichtsbehörde aus; welche das ist, steht auf den Erlaubnisurkunden.
 
 ### Mittel
 
@@ -86,6 +95,11 @@ Person bestellt ist; angegeben ist nur `info@grabnar.de`.
 **R11 – Ziehen ohne Alternative (WCAG 2.5.7).** Die Karte lässt sich nur durch Ziehen
 verschieben. Zoomen geht über die Schaltflächen, und die Anschrift steht als Text daneben, die
 Information ist also auf anderem Weg erreichbar.
+
+**R12 – Die Anschrift im Impressum war falsch.** Beim Import der alten Seite ist die Hausnummer an
+die Postleitzahl geraten: Das Impressum nannte „Julius-Hölder-Straße“ und „470597 Stuttgart“. Die
+Anschrift des Diensteanbieters ist eine Pflichtangabe nach § 5 Abs. 1 Nr. 1 DDG, und sie war damit
+unrichtig. Behoben, siehe unten.
 
 ## Was geprüft wurde und in Ordnung ist
 
@@ -125,12 +139,18 @@ Information ist also auf anderem Weg erreichbar.
 | 16 Bildtitel im CMS durch beschreibende deutsche Texte ersetzt | behebt R4; die Texte sind live |
 | `role="region"` am Kartencontainer | behebt die Hälfte von R5 |
 | `locale: { "Map.Title": … }` aus dem `aria-label` des Elements | Canvas wird deutsch benannt, behebt R5 |
+| Anschrift im Impressum berichtigt (Hausnummer von der Postleitzahl gelöst) | behebt R12; live |
+| „Register AG Stuttgart“ → „Amtsgericht Stuttgart“ | benennt das Registergericht eindeutig; live |
+| Überschrift „Diensteanbieter“ über dem Anbieterblock ergänzt | benennt die Angabe nach § 5 Abs. 1 Nr. 1 DDG; live |
 
 Die Bildtitel wurden gesetzt, weil `blocks/images.py` das `alt` aus `alt_text or title` bildet und
 das Feld `alt_text` in dieser Wagtail-Version nicht existiert.
 
-Nicht umgesetzt wurden Änderungen an Rechtstexten. Formulierungen in Impressum und
-Datenschutzerklärung sind Rechtstexte; Entwürfe dafür gehören in die ohnehin offene Prüfung.
+Am Impressum wurden nur Angaben berichtigt, die sich aus vorhandenen Unterlagen belegen lassen –
+die Anschrift aus dem Export der alten Seite, das Registergericht aus der Abkürzung „AG“. Neue
+Aussagen zu Kammer, Berufsbezeichnung oder Aufsichtsbehörde sind nicht ergänzt worden; sie setzen
+Angaben voraus, die nur der Betrieb liefern kann. Formulierungen der Datenschutzerklärung sind
+Rechtstexte und gehören in die ohnehin offene Prüfung.
 
 ## Verbleibende Risiken
 
@@ -148,10 +168,11 @@ Datenschutzerklärung sind Rechtstexte; Entwürfe dafür gehören in die ohnehin
 
 ## Für Inhaberin/Inhaber und Rechtsberatung
 
-1. **R3:** Kammer, Berufsbezeichnung und Aufsichtsbehörde ins Impressum. Dazu gehört die Frage, ob
-   für Arbeitnehmerüberlassung eine Erlaubnis nach § 1 AÜG und für Wach- und Schließdienste eine
-   Erlaubnis nach § 34a GewO vorliegt. Werden diese Leistungen ohne Erlaubnis beworben, ist das
-   nicht nur ein Impressumsfehler.
+1. **R3:** Kammer, Berufsbezeichnung und Aufsichtsbehörde ins Impressum. Dafür werden drei Angaben
+   gebraucht: mit welchen Gewerken der Betrieb bei der Handwerkskammer Region Stuttgart geführt
+   wird, welche Behörde die AÜG-Erlaubnis erteilt hat und welche die Bewachungserlaubnis. Alle drei
+   stehen auf den Urkunden. Dass die Bewachungserlaubnis nicht beworben werden soll, ändert nichts
+   an der Pflicht, die Aufsichtsbehörde zu nennen – das ist abzuwägen.
 2. **R1:** Entscheiden, ob Lebensläufe im Postfach mitgelöscht werden oder die Datenschutzerklärung
    die zweite Kopie benennt.
 3. **R2, R6, R7:** Datenschutzerklärung an die tatsächliche Praxis angleichen – Bewerbungsformular
