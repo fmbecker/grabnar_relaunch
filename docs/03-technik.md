@@ -119,6 +119,29 @@ curl -sI -H 'Accept: text/markdown' https://www.grabnar.de/
   Cloudflare, die Aushandlung macht Nginx selbst. `/llms.txt` bleibt davon unberührt und zeigt
   weiter auf die Seiten.
 
+### Link-Kopfzeile
+
+Jede Seite nennt in einer `Link`-Kopfzeile (RFC 8288), was es sonst noch zu ihr gibt:
+
+```
+Link: </llms.txt>; rel="describedby"; type="text/plain",
+      <index.md>; rel="alternate"; type="text/markdown"
+```
+
+Die Markdown-Fassung nennt umgekehrt die Seite (`<./>; rel="alternate"; type="text/html"`).
+Genannt wird nur, was es wirklich gibt – eine API-Beschreibung oder einen `api-catalog` gibt es
+hier nicht, also steht nichts darüber drin, und `/llms.txt` wird als `text/plain` ausgeliefert,
+also steht genau das da und nicht `text/markdown`.
+
+Gebaut aus der Map `$grabnar_link` (`deploy/nginx/grabnar.conf`), gesetzt in `site.conf`. Zwei
+Dinge daran sind leicht falsch zu machen:
+
+- Das Muster prüft auf `.html`, nicht auf den Schrägstrich am Ende. Wenn die Kopfzeilen entstehen,
+  hat `try_files` längst intern weitergeleitet, und `$uri` lautet `/kontakt/index.html` statt
+  `/kontakt/`. Ein Muster auf `/$` trifft nie zu, und die Kopfzeile fehlt stillschweigend.
+- Die Adressen stehen relativ und lösen sich gegen die vom Browser aufgerufene Adresse auf, nicht
+  gegen die interne. So steht in der Nginx-Konfiguration keine Domain.
+
 ### Backup
 
 `deploy/backup.sh`, nächtlich um 03:00 aus `grabnar-backup.timer`. Gesichert wird nach
