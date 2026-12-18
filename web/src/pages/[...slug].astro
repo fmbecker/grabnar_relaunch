@@ -2,7 +2,7 @@
 import { SITE_URL } from "@/lib/site";
 import { isHomePage, isJobPage, isServiceIndexPage, isServicePage, type PageData } from "@/lib/types";
 import { getAllPages, getNavigation, getSettings, normalizePage, pathFromHtmlUrl } from "@/lib/wagtail";
-import { jobPosting, localBusiness } from "@/lib/jsonld";
+import { jobPosting, localBusiness, website } from "@/lib/jsonld";
 import Base from "@/layouts/Base.astro";
 import { frameOrigins } from "@/lib/csp";
 import PageContent from "@/components/PageContent.astro";
@@ -23,6 +23,7 @@ const site = SITE_URL;
 
 const jsonLd: object[] = [];
 if (isHomePage(page) || path === "/kontakt/") jsonLd.push(localBusiness(settings, site));
+if (isHomePage(page)) jsonLd.push(website(settings.contact, site));
 if (isJobPage(page)) jsonLd.push(jobPosting(page, settings.contact, site, path));
 
 // Never ship an empty meta description: fall back to teaser, intro or the site text.

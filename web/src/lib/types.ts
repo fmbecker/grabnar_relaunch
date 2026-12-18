@@ -290,6 +290,8 @@ export type PageData = HomePageData | StandardPageData | ServiceIndexPageData | 
 
 export interface ContactSettings {
   company_name: string;
+  /** Short form as used in page titles; "" = not set. */
+  short_name: string;
   street: string;
   postal_code: string;
   city: string;

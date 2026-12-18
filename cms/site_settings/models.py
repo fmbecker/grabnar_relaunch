@@ -14,6 +14,15 @@ from blocks.images import image_api_representation, logo_api_representation
 @register_setting(icon="mail")
 class ContactSettings(BaseSiteSetting):
     company_name = models.CharField(_("Firmenname"), max_length=160)
+    # Die Kurzform, die in Seitentiteln steht. Sie wird als schema.org/alternateName
+    # mitgegeben, damit die lange und die kurze Schreibweise erkennbar dasselbe Unternehmen
+    # meinen und nicht wie zwei wirken. Leer = keine Angabe.
+    short_name = models.CharField(
+        _("Kurzform des Namens"),
+        max_length=80,
+        blank=True,
+        help_text=_("Wie in Seitentiteln, z. B. 'M. B. Grabnar'."),
+    )
     street = models.CharField(_("Straße / Nr."), max_length=120)
     postal_code = models.CharField(_("PLZ"), max_length=10)
     city = models.CharField(_("Ort"), max_length=80)
@@ -37,6 +46,7 @@ class ContactSettings(BaseSiteSetting):
         MultiFieldPanel(
             [
                 FieldPanel("company_name"),
+                FieldPanel("short_name"),
                 FieldPanel("street"),
                 FieldPanel("postal_code"),
                 FieldPanel("city"),
@@ -57,6 +67,7 @@ class ContactSettings(BaseSiteSetting):
     def to_api(self) -> dict:
         return {
             "company_name": self.company_name,
+            "short_name": self.short_name,
             "street": self.street,
             "postal_code": self.postal_code,
             "city": self.city,
