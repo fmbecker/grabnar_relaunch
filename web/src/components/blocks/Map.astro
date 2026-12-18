@@ -76,6 +76,7 @@ const fade = [
           data-lat={String(lat)}
           data-lon={String(lon)}
           data-zoom={String(value.zoom)}
+          role="region"
           aria-label={`Karte mit dem Standort ${where}`}
         ></div>
       </div>
@@ -120,6 +121,10 @@ const fade = [
       minZoom: 5,
       // Scrolling the page must not zoom the map; a click enables the wheel.
       scrollZoom: false,
+      // MapLibre names its canvas from this; without it a screen reader announces the
+      // English "Map" in the middle of a German page. The label is read off the element,
+      // because this script runs in the browser and knows nothing of the component's scope.
+      locale: { "Map.Title": box.getAttribute("aria-label") ?? "Karte" },
       // An address map that can be turned or tilted only ever ends up crooked.
       dragRotate: false,
       pitchWithRotate: false,
