@@ -46,7 +46,21 @@ else
 fi
 
 compose up -d
-compose exec -T cms python manage.py migrate --noinput
+# Migriert wird nicht hier, sondern vom Container selbst: sein CMD lautet
+# "manage.py migrate --noinput && gunicorn ...". Ein zweites `migrate` an dieser Stelle lief mit
+# dem ersten um die Wette - `compose up -d` kehrt zurück, sobald der Container läuft, nicht erst
+# wenn er fertig migriert hat. Bei 0007 (AlterField) hinterließ das nur zwei Zeilen für dieselbe
+# Migration in django_migrations, bei 0008 (AddField) haben beide dieselbe Spalte angelegt: das
+# zweite scheiterte mit DuplicateColumn und brach den Deploy mittendrin ab (18.12.2026).
+#
+# Also warten, bis nichts mehr aussteht, und das dann feststellen statt es noch einmal zu tun.
+# `migrate --check` endet mit einem Fehler, wenn doch etwas offen ist - scheitert die Migration
+# im Container, fällt es hier auf und nicht erst beim ersten Seitenaufruf.
+for _ in $(seq 1 60); do
+  compose exec -T cms python manage.py migrate --check --noinput >/dev/null 2>&1 && break
+  sleep 2
+done
+compose exec -T cms python manage.py migrate --check --noinput
 compose exec -T cms python manage.py collectstatic --noinput
 # ManifestStaticFilesStorage liest staticfiles.json beim Start des Workers – nach collectstatic
 # muss gunicorn neu starten, sonst scheitert jede Admin-Seite mit
