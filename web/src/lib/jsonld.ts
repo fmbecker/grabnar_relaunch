@@ -1,11 +1,32 @@
-import type { ContactSettings, JobPageData } from "./types";
+import type { ContactSettings, JobPageData, Settings } from "./types";
 
-export function localBusiness(c: ContactSettings, site: string) {
+/**
+ * Pages that unambiguously identify this company, for schema.org/sameAs. Taken from the CMS,
+ * never written in here: the social links the editors maintain (empty as long as the company has
+ * no profiles) plus the entry in the certifier's register, which the footer links anyway and
+ * which names this GmbH with its certificate number.
+ *
+ * Anything else would have to be invented, and an invented profile is worse than a missing one.
+ */
+function sameAs(settings: Settings): string[] {
+  const urls = [
+    ...settings.site.social_links.map((link) => link.url),
+    settings.site.certificate?.url ?? "",
+  ].filter((url) => /^https?:\/\//.test(url));
+  return [...new Set(urls)];
+}
+
+export function localBusiness(settings: Settings, site: string) {
+  const c = settings.contact;
+  const profiles = sameAs(settings);
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    // A name of its own for the company, so other markup can point at it instead of repeating it.
+    "@id": new URL("#org", site).href,
     name: c.company_name,
     url: site,
+    ...(profiles.length ? { sameAs: profiles } : {}),
     telephone: c.phone,
     email: c.email,
     address: { "@type": "PostalAddress", streetAddress: c.street, postalCode: c.postal_code, addressLocality: c.city, addressCountry: "DE" },
