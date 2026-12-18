@@ -69,10 +69,11 @@ unten.
 `aria-label` ohne Rolle, das viele Screenreader ignorieren, und MapLibre benennt seinen Canvas
 mit dem englischen „Map“ mitten in einer deutschen Seite. **Behoben**, siehe unten.
 
-**R6 – Gespeicherter IP-Hash ist nicht genannt.** Zu jeder Einsendung wird ein SHA-256 aus
-IP-Adresse und `SECRET_KEY` gespeichert (`forms_api/views.py`, `_ip_hash`). Das ist ein
-pseudonymes Merkmal des Besuchers; die Datenschutzerklärung führt bei der Kontaktverwaltung nur
-Bestands-, Kontakt- und Inhaltsdaten auf.
+**R6 – Gespeicherter IP-Hash ist nur halb genannt.** Zu jeder Einsendung wird ein SHA-256 aus
+IP-Adresse und `SECRET_KEY` gespeichert (`forms_api/views.py`, `_ip_hash`). Das Feld `ip_hash`
+sitzt auf `SubmissionBase`, gilt also für Kontaktanfragen **und** Bewerbungen. Im Abschnitt zum
+Kontaktformular stand der „nicht umkehrbare Prüfwert“ bereits – ein früherer Stand dieses Berichts
+hat das übersehen und den Befund zu scharf gefasst. Beim Bewerbungsformular fehlte er ganz.
 
 **R7 – Keine Löschfrist für Kontaktanfragen.** `purge_applications` löscht nur Bewerbungen.
 Kontaktanfragen samt IP-Hash bleiben unbegrenzt gespeichert. Wie lange Anfragen aufbewahrt werden
@@ -142,6 +143,10 @@ unrichtig. Behoben, siehe unten.
 | Anschrift im Impressum berichtigt (Hausnummer von der Postleitzahl gelöst) | behebt R12; live |
 | „Register AG Stuttgart“ → „Amtsgericht Stuttgart“ | benennt das Registergericht eindeutig; live |
 | Überschrift „Diensteanbieter“ über dem Anbieterblock ergänzt | benennt die Angabe nach § 5 Abs. 1 Nr. 1 DDG; live |
+| Bewerbungsverfahren beschreibt jetzt das Formular dieser Website, seine Felder und den IP-Prüfwert | behebt R2 und R6; live |
+| Die Kopie des Lebenslaufs im Postfach ist benannt, die 180-Tage-Zusage auf das eigene System bezogen | nimmt R1 die Unwahrheit; die Frist für die Postfachkopie fehlt weiter |
+| „mobile Applikationen“, „Social-Media-Profile“, Pixel-Tags und Drittanbieter-Cookies entfernt | behebt R9; live |
+| „Kontakt Datenschutzbeauftragter“ → „Kontakt in Datenschutzfragen“ | behebt R10; behauptet keine bestellte Person mehr; live |
 
 Die Bildtitel wurden gesetzt, weil `blocks/images.py` das `alt` aus `alt_text or title` bildet und
 das Feld `alt_text` in dieser Wagtail-Version nicht existiert.
@@ -150,7 +155,10 @@ Am Impressum wurden nur Angaben berichtigt, die sich aus vorhandenen Unterlagen 
 die Anschrift aus dem Export der alten Seite, das Registergericht aus der Abkürzung „AG“. Neue
 Aussagen zu Kammer, Berufsbezeichnung oder Aufsichtsbehörde sind nicht ergänzt worden; sie setzen
 Angaben voraus, die nur der Betrieb liefern kann. Formulierungen der Datenschutzerklärung sind
-Rechtstexte und gehören in die ohnehin offene Prüfung.
+Rechtstexte; dort ist nur geändert worden, was sich am Code nachprüfen lässt – welche Felder die
+Formulare erheben, dass der Prüfwert der IP-Adresse gespeichert wird, dass der Lebenslauf seit dem
+13.12.2026 zusätzlich im Postfach liegt, und dass es weder App noch Social-Media-Profil noch
+Zählpixel gibt. Keine Frist und keine Zusage ist neu erfunden worden.
 
 ## Verbleibende Risiken
 
@@ -173,10 +181,12 @@ Rechtstexte und gehören in die ohnehin offene Prüfung.
    wird, welche Behörde die AÜG-Erlaubnis erteilt hat und welche die Bewachungserlaubnis. Alle drei
    stehen auf den Urkunden. Dass die Bewachungserlaubnis nicht beworben werden soll, ändert nichts
    an der Pflicht, die Aufsichtsbehörde zu nennen – das ist abzuwägen.
-2. **R1:** Entscheiden, ob Lebensläufe im Postfach mitgelöscht werden oder die Datenschutzerklärung
-   die zweite Kopie benennt.
-3. **R2, R6, R7:** Datenschutzerklärung an die tatsächliche Praxis angleichen – Bewerbungsformular
-   auf der Website, gespeicherter IP-Hash, Aufbewahrungsdauer für Kontaktanfragen festlegen.
+2. **R1, Rest:** Die Erklärung benennt die Kopie im Postfach jetzt, nennt aber keine Frist dafür.
+   Zu entscheiden ist, wie lange sie dort bleibt – und ob das von Hand geschieht oder die
+   Benachrichtigung den Lebenslauf künftig wieder nur verlinkt.
+3. **R7:** Aufbewahrungsdauer für Kontaktanfragen festlegen. `ContactSubmission` wird von keinem
+   Auftrag gelöscht; `purge_applications` greift nur auf Bewerbungen. Steht die Frist fest, ist der
+   Befehl dafür ein kleiner Zwilling des vorhandenen, samt Timer.
 4. **R10:** Ist eine datenschutzbeauftragte Person bestellt (§ 38 BDSG ab 20 Personen)? Wenn nein,
    Überschrift ändern.
 5. **R8:** Beleg für die Wirkungsaussage zur Desinfektion.
