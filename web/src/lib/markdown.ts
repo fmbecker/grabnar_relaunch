@@ -80,7 +80,13 @@ export function richTextToMarkdown(html: string, siteUrl: string): string {
   let item = 0;
 
   // One pass over the block-level tags; the rich text is flat, so no nesting to track.
-  const pattern = /<(p|h2|h3|h4|li|ul|ol)\b[^>]*>([\s\S]*?)<\/\1>|<(ul|ol)\b[^>]*>|<\/(ul|ol)>/gi;
+  //
+  // `ul` and `ol` are deliberately NOT in the first group. With them in it, the first branch
+  // matched a whole <ul>…</ul> in one go, the loop skipped it as a wrapper, and every bullet in
+  // it was lost – silently, because the result still looked like Markdown. They are matched by
+  // the second and third branch instead, as the opening and closing tag they are, and the <li>
+  // in between are then seen one by one.
+  const pattern = /<(p|h2|h3|h4|li)\b[^>]*>([\s\S]*?)<\/\1>|<(ul|ol)\b[^>]*>|<\/(ul|ol)>/gi;
   for (const m of html.matchAll(pattern)) {
     const open = (m[3] ?? "").toLowerCase();
     const close = (m[4] ?? "").toLowerCase();
@@ -94,9 +100,6 @@ export function richTextToMarkdown(html: string, siteUrl: string): string {
       continue;
     }
     const tag = (m[1] ?? "").toLowerCase();
-    // <ul>/<ol> also match the first branch when they close in the same pass; their <li> children
-    // are handled on their own, so the wrapper itself carries nothing.
-    if (tag === "ul" || tag === "ol") continue;
     const text = inline(m[2] ?? "");
     if (!text) continue;
     if (tag === "li") {
