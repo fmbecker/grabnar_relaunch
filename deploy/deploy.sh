@@ -16,9 +16,14 @@ cd "$REPO"
 # `git pull` rewrites this script while bash is still reading it – bash continues at its old
 # byte offset and silently skips or garbles the changed lines. So pull first, then run the
 # fresh copy from the start; DEPLOY_REEXEC keeps that to exactly one round.
+#
+# The path is spelled out instead of "$0": called as ./deploy.sh from deploy/, as the README
+# says to, $0 is relative and no longer resolves after the `cd` above – the re-exec then dies
+# with "No such file or directory". Via sudo it happened to work, because sudo resolves the
+# command and passes it on absolute.
 if [[ "${DEPLOY_REEXEC:-0}" != "1" ]]; then
   git pull --ff-only
-  DEPLOY_REEXEC=1 exec "$0" "$@"
+  DEPLOY_REEXEC=1 exec "$REPO/deploy/deploy.sh" "$@"
 fi
 "$REPO/deploy/check-nginx.sh"
 
