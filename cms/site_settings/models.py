@@ -292,6 +292,10 @@ class SocialLink(Orderable):
 
     settings = ParentalKey(SiteSettings, on_delete=models.CASCADE, related_name="social_links")
     platform = models.CharField(_("Plattform"), max_length=20, choices=Platform.choices)
-    url = models.URLField(_("URL"))
+    # 500 statt der 200 von URLField: Die Adresse eines Google-Unternehmensprofils, so wie Google
+    # sie selbst herausgibt, ist allein mit Name, Koordinaten und Ortskennung schon 280 Zeichen
+    # lang. Sie zu kürzen hieße, die Kennung von Hand umzurechnen – und eine falsch umgerechnete
+    # Kennung zeigt auf einen anderen Ort, ohne dass man es der URL ansieht.
+    url = models.URLField(_("URL"), max_length=500)
 
     panels = [FieldPanel("platform"), FieldPanel("url")]
