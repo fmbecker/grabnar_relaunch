@@ -195,6 +195,10 @@ FORMS_ALLOWED_UPLOAD_TYPES = {
 }
 # Applications are personal data: purge after this many days (management command).
 FORMS_APPLICATION_RETENTION_DAYS = 180
+# Contact enquiries hold the same kind of data plus the IP check value. A year covers the usual
+# warranty period of a finished job; an enquiry that never became an order carries no commercial
+# or tax retention duty of its own.
+FORMS_CONTACT_RETENTION_DAYS = 365
 
 # --- Third-party job portal ---------------------------------------------------
 
