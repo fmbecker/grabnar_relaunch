@@ -186,9 +186,10 @@ Postfach ist am selben Tag auf Weisung wieder entfernt worden, siehe unten.
    war vom 18.12.2026 an für einige Stunden benannt; auf Weisung des Inhabers ist der Satz wieder
    entfernt worden. Die Zusage ist dadurch nicht mehr unwahr, weil sie ausdrücklich nur noch für
    das eigene System gilt – über die zweite Kopie erfahren Bewerber aber nichts, und Art. 13
-   Abs. 2 lit. a DSGVO verlangt die Speicherdauer für jede Verarbeitung. Entweder die
-   Benachrichtigung verlinkt den Lebenslauf künftig wieder, statt ihn anzuhängen – dann gibt es
-   nichts zu nennen –, oder die Erklärung nennt Kopie und Frist. Das gehört in die Rechtsprüfung.
+   Abs. 2 lit. a DSGVO verlangt die Speicherdauer für jede Verarbeitung. Dass der Lebenslauf
+   angehängt bleibt und nicht wieder nur verlinkt wird, ist am 18.12.2026 entschieden worden.
+   Offen bleibt damit, wie lange die Kopie im Postfach aufbewahrt wird und ob die Erklärung sie
+   nennt. Das gehört in die Rechtsprüfung.
 3. **R7:** Aufbewahrungsdauer für Kontaktanfragen festlegen. `ContactSubmission` wird von keinem
    Auftrag gelöscht; `purge_applications` greift nur auf Bewerbungen. Steht die Frist fest, ist der
    Befehl dafür ein kleiner Zwilling des vorhandenen, samt Timer.
