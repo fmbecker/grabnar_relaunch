@@ -1,0 +1,6 @@
+[Unit]
+Description=Nightly backup (databases, media, env files)
+
+[Service]
+Type=oneshot
+ExecStart=/srv/grabnar/repo/deploy/backup.sh

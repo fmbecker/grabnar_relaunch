@@ -92,7 +92,52 @@ Internet → Nginx (:443, mbg.aivii.de → später www.grabnar.de)
 
 ### Backup
 
-- Nächtlich `pg_dump` + `tar` von `/srv/grabnar/media/` nach `/srv/backup/` und per `rclone` offsite, z. B. Object Storage des VPS-Anbieters (⬜ Ziel klären). Snapshot-/Backup-Dienst des Anbieters als zweite Ebene, falls gebucht.
+`deploy/backup.sh`, nächtlich um 03:00 aus `grabnar-backup.timer`. Gesichert wird nach
+`/srv/backup/grabnar` (Rechte 0700), 30 Tage lang:
+
+| Datei | Inhalt |
+|---|---|
+| `grabnar-<Datum>.sql.gz` | Seitenbaum, Bewerbungen, Kontaktanfragen |
+| `umami-<Datum>.sql.gz` | Besuchsstatistik (liegt im selben Postgres) |
+| `media-<Datum>.tar.gz` | `media/` ohne `media/images` – Ableitungen rechnet Wagtail neu |
+| `env-<Datum>.tar.gz` | `cms.env`, `web.env`, `umami.env`, `umami-report.env` (Rechte 0600) |
+
+Nicht gesichert, weil wiederbeschaffbar: Repo (GitHub), `web/dist` und `cms-static` (Build),
+CMS-Image (ghcr), Zertifikate (certbot).
+
+Ein Lauf wiegt rund 102 MiB: die Medien 101 MiB, die beiden Datenbanken zusammen 550 KiB, die
+.env-Dateien gut ein Kilobyte. 30 Tage sind also etwa 3 GB. Die Platte hat 49 GB, zuletzt 37 GB
+frei.
+
+**Kein Offsite.** Die Sicherung liegt auf derselben Platte wie die Daten und hilft gegen
+Fehlgriffe und kaputte Deployments, nicht gegen den Verlust des Servers. Bewusst so entschieden
+am 18.12.2026; ein zweites Ziel außer Haus bleibt offen.
+
+**30 Tage, und nicht mehr.** Längere Aufbewahrung widerspräche den Löschfristen: Bewerbungen
+gehen nach 180 Tagen, Kontaktanfragen nach 12 Monaten. Nach jeder Wiederherstellung deshalb
+einmal `purge_applications` und `purge_contacts` laufen lassen, sonst lebt Gelöschtes wieder auf.
+
+#### Wiederherstellung
+
+```
+cd /srv/backup/grabnar && ls          # Datum wählen, D= setzen
+tar -xzf env-$D.tar.gz   -C /srv/grabnar
+tar -xzf media-$D.tar.gz -C /srv/grabnar
+cd /srv/grabnar/repo/deploy
+docker compose --env-file /srv/grabnar/cms.env stop cms
+for db in grabnar umami; do
+  docker compose --env-file /srv/grabnar/cms.env exec -T db \
+    psql -U grabnar -d postgres -c "drop database $db" -c "create database $db"
+  gunzip -c /srv/backup/grabnar/$db-$D.sql.gz | \
+    docker compose --env-file /srv/grabnar/cms.env exec -T db psql -U grabnar -d $db
+done
+./deploy.sh
+docker compose --env-file /srv/grabnar/cms.env exec -T cms python manage.py purge_applications
+docker compose --env-file /srv/grabnar/cms.env exec -T cms python manage.py purge_contacts
+```
+
+Auf einer leeren Maschine kommt davor: Repo klonen, Docker einrichten, dann `env-` und `media-`
+auspacken und `deploy.sh` den Rest holen lassen.
 
 ### CI (`.github/workflows/`)
 
