@@ -3,13 +3,15 @@ import type { ApiImage } from "@/lib/types";
 import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
 interface Props {
   title: string;
+  /** The company's name, exactly as the JSON-LD gives it – see siteName below. */
+  siteName: string;
   description?: string;
   image?: ApiImage | null;
   path: string;
   noindex?: boolean;
   jsonLd?: object | object[];
 }
-const { title, description = "", image, path, noindex = false, jsonLd } = Astro.props;
+const { title, siteName, description = "", image, path, noindex = false, jsonLd } = Astro.props;
 const site = SITE_URL;
 // Staging domain: no page is indexable, whatever the page itself says.
 const robotsNoindex = noindex || !ALLOW_INDEXING;
@@ -26,6 +28,10 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 {robotsNoindex && <meta name="robots" content="noindex,nofollow" />}
 <meta property="og:type" content="website" />
 <meta property="og:title" content={title} />
+{/* The same spelling as the JSON-LD name, down to the last character: the page titles use a short
+    form, and without this the long and the short name look like two different companies. The
+    short form is declared as alternateName in lib/jsonld.ts. */}
+<meta property="og:site_name" content={siteName} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:locale" content="de_DE" />

@@ -718,6 +718,9 @@ class Command(BaseCommand):
         # --- Settings ---------------------------------------------------------------
         cs = ContactSettings.for_site(site)
         cs.company_name = "M. B. Grabnar Gebäudereinigungs- und Handwerker-Service GmbH"
+        # Die Kurzform, die in den Seitentiteln der Altseite steht; sie wird als
+        # alternateName mitgegeben (web/src/lib/jsonld.ts).
+        cs.short_name = "M. B. Grabnar"
         cs.street, cs.postal_code, cs.city = "Julius-Hölder-Straße 4", "70597", "Stuttgart"
         cs.phone = "+49 (0) 711 2 36 33 30"
         cs.fax = "+49 (0) 711 2 36 33 31"

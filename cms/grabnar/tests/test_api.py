@@ -76,6 +76,9 @@ def test_settings_and_redirects(client):
     contact = settings["contact"]
     assert settings["site"]["footer_pattern"] is False
     assert contact["street"] == "Julius-Hölder-Straße 4" and contact["postal_code"] == "70597"
+    # Die Kurzform geht als schema.org/alternateName mit: ohne sie sehen die lange
+    # Schreibweise in der JSON-LD und die kurze in den Seitentiteln wie zwei Firmen aus.
+    assert contact["company_name"].endswith("GmbH") and contact["short_name"] == "M. B. Grabnar"
     items = client.get("/api/v2/redirects/").json()["items"]
     assert len(items) == 28
     assert {

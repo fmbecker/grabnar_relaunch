@@ -25,6 +25,9 @@ export function localBusiness(settings: Settings, site: string) {
     // A name of its own for the company, so other markup can point at it instead of repeating it.
     "@id": new URL("#org", site).href,
     name: c.company_name,
+    // Die Kurzform aus den Seitentiteln, damit lange und kurze Schreibweise erkennbar dasselbe
+    // Unternehmen meinen. Ohne sie sähe ein Leser zwei Namen und keine Verbindung dazwischen.
+    ...(c.short_name ? { alternateName: c.short_name } : {}),
     url: site,
     ...(profiles.length ? { sameAs: profiles } : {}),
     telephone: c.phone,
@@ -32,6 +35,25 @@ export function localBusiness(settings: Settings, site: string) {
     address: { "@type": "PostalAddress", streetAddress: c.street, postalCode: c.postal_code, addressLocality: c.city, addressCountry: "DE" },
     ...(c.latitude && c.longitude ? { geo: { "@type": "GeoCoordinates", latitude: c.latitude, longitude: c.longitude } } : {}),
     areaServed: c.service_area || undefined,
+  };
+}
+
+/**
+ * The site as its own thing, next to the company: Google reads the site name from here
+ * (developers.google.com/search/docs/appearance/site-names), and `alternateName` is the place
+ * for the short form that the page titles use. Only on the home page – that is where the name of
+ * a site is decided.
+ */
+export function website(c: ContactSettings, site: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": new URL("#website", site).href,
+    url: site,
+    name: c.company_name,
+    ...(c.short_name ? { alternateName: c.short_name } : {}),
+    inLanguage: "de-DE",
+    publisher: { "@id": new URL("#org", site).href },
   };
 }
 
