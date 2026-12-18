@@ -119,6 +119,35 @@ curl -sI -H 'Accept: text/markdown' https://www.grabnar.de/
   Cloudflare, die Aushandlung macht Nginx selbst. `/llms.txt` bleibt davon unberührt und zeigt
   weiter auf die Seiten.
 
+### Content Signals in der robots.txt
+
+```
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+```
+
+Drei Signale nach [contentsignals.org](https://contentsignals.org), je `yes` oder `no`:
+**search** (indexieren, verlinken, kurz zitieren), **ai-input** (Inhalt in ein Modell geben, etwa
+zum Beantworten einer Frage) und **ai-train** (Modelle trainieren oder nachtrainieren).
+
+Das ist **keine technische Sperre**. Niemand wird dadurch am Abruf gehindert, und das Befolgen ist
+freiwillig. Was es leistet: Es bringt den Nutzungsvorbehalt in maschinenlesbare Form, und genau das
+verlangt § 44b Abs. 3 UrhG für einen wirksamen Vorbehalt gegen Text- und Data-Mining.
+
+**Die Werte sind eine Entscheidung der Firma, keine Einstellung.** Sie stehen deshalb sichtbar als
+`CONTENT_SIGNAL` in `web/src/pages/robots.txt.ts` und nicht in einer Konfigurationsdatei. Gewählt
+wurde am 18.12.2026:
+
+- `search=yes` – gefunden werden ist der Zweck der Website.
+- `ai-input=yes` – passt zu allem anderen hier: `/llms.txt`, die Markdown-Fassungen und die
+  `Link`-Kopfzeile dienen genau dazu, zitierfähig zu sein. Ein `no` wäre ein Widerspruch dazu.
+  Cloudflare lässt dieses Signal in seiner Vorlage bewusst offen, weil es die Absicht nicht raten
+  will; hier ist die Absicht aus dem Rest der Website ablesbar.
+- `ai-train=no` – kostet keine Sichtbarkeit, weil Suche und Antworten eigene Signale sind, und
+  behält die Rechte am eigenen Text. Jederzeit umkehrbar, umgekehrt nicht so leicht.
+
+Auf der Testumgebung entfällt die Zeile: Dort ist ohnehin alles gesperrt.
+
 ### Link-Kopfzeile
 
 Jede Seite nennt in einer `Link`-Kopfzeile (RFC 8288), was es sonst noch zu ihr gibt:
