@@ -11,7 +11,8 @@
     "check": "astro check && tsc --noEmit",
     "lint": "eslint .",
     "check:tracking": "node scripts/check-tracking.mjs",
-    "check:map-style": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-map-style.mjs"
+    "check:map-style": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-map-style.mjs",
+    "check:markdown": "node scripts/check-markdown.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.9",

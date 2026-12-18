@@ -90,6 +90,35 @@ Internet → Nginx (:443, mbg.aivii.de → später www.grabnar.de)
 2. Deployment per `deploy/deploy.sh` (SSH auf den VPS): `git pull`, `docker compose build cms`, `docker compose up -d`, `manage.py migrate`, `collectstatic`, danach `build-web.sh`.
 3. Inhaltsänderungen im CMS lösen nur den Frontend-Rebuild aus, kein Deployment.
 
+### Markdown für Agenten
+
+Jede Seite hat eine Markdown-Fassung neben ihrer `index.html`
+(`web/src/pages/[...slug]/index.md.ts`). Fragt eine Anfrage mit `Accept: text/markdown` danach,
+liefert Nginx sie unter der Adresse der Seite aus; alle anderen bekommen weiter HTML, das bleibt
+die Voreinstellung. Beide Fassungen sagen dasselbe – unterschiedlicher Text je nach Header wäre
+Cloaking, keine Inhaltsaushandlung.
+
+```
+curl -sI -H 'Accept: text/markdown' https://www.grabnar.de/
+→ content-type: text/markdown; charset=utf-8
+  vary: Accept
+```
+
+- **Erzeugt** wird die Fassung aus denselben API-Daten und in derselben Reihenfolge wie
+  `components/PageContent.astro` (`web/src/lib/markdown.ts`). Der Umwandler wirft bei einem
+  unbekannten Block oder einem unbekannten Tag im Rich Text, statt ihn stillschweigend
+  wegzulassen: ein neuer Baustein bricht dann den Build, wo es billig auffällt.
+- **Ausgehandelt** wird in `deploy/nginx/site.conf` (`location ~ index.md`) mit der Map
+  `$grabnar_wants_markdown` aus `grabnar.conf`. `*/*` löst sie nicht aus, nur der ausdrücklich
+  genannte Typ.
+- **Geprüft** wird in CI mit `pnpm check:markdown`: eine Fassung je Seite, kein HTML darin, nicht
+  leer.
+- Direkt erreichbar bleibt jede Fassung unter `…/index.md`, was sich ohne Kopfzeilen testen lässt.
+- Eine Norm ist das nicht. `Accept: text/markdown` ist eine Konvention, die Cloudflare im Februar
+  2026 unter dem Namen „Markdown for Agents“ bekannt gemacht hat; diese Seite steht nicht hinter
+  Cloudflare, die Aushandlung macht Nginx selbst. `/llms.txt` bleibt davon unberührt und zeigt
+  weiter auf die Seiten.
+
 ### Backup
 
 `deploy/backup.sh`, nächtlich um 03:00 aus `grabnar-backup.timer`. Gesichert wird nach
