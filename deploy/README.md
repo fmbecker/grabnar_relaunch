@@ -68,6 +68,7 @@ Einmalige Einrichtung (Details: `docs/03-technik.md`):
 7. **Einmalig** die Inhalte der Altseite importieren (ersetzt den Seitenbaum!):
    `docker compose -f deploy/docker-compose.yml --env-file /srv/grabnar/cms.env run --rm -v /srv/grabnar/repo/docs:/docs:ro cms python manage.py import_legacy --source /docs`
 8. Backup: beide `systemd/grabnar-backup.*` nach `/etc/systemd/system/`, `systemctl enable --now grabnar-backup.timer`. Läuft als root, nächtlich um 03:00, legt 30 Tage nach `/srv/backup/grabnar` ab. Wiederherstellung: `docs/03-technik.md`, Abschnitt Backup.
+8b. Überwachung: `systemd/grabnar-backup-check.*` und `systemd/grabnar-alert@.service` nach `/etc/systemd/system/`, `systemctl enable --now grabnar-backup-check.timer`. `ALERT_EMAIL` in `cms.env` setzen, sonst gehen Betriebsmeldungen an `FORMS_NOTIFY_EMAIL`.
 9. **Umami** (Statistik, selbst gehostet, cookielos – `docs/05-tracking.md`): eigene Datenbank im
    schon laufenden Postgres anlegen, damit kein zweiter Datenbankdienst nötig ist:
    `docker compose -f deploy/docker-compose.yml --env-file /srv/grabnar/cms.env exec -T db psql -U grabnar -c "CREATE ROLE umami LOGIN PASSWORD '<pw>';"`

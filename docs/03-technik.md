@@ -117,6 +117,34 @@ am 18.12.2026; ein zweites Ziel außer Haus bleibt offen.
 gehen nach 180 Tagen, Kontaktanfragen nach 12 Monaten. Nach jeder Wiederherstellung deshalb
 einmal `purge_applications` und `purge_contacts` laufen lassen, sonst lebt Gelöschtes wieder auf.
 
+#### Überwachung
+
+Zwei Dinge können schiefgehen, und sie brauchen verschiedene Antworten.
+
+**Ein Lauf scheitert.** `OnFailure=grabnar-alert@%n.service` hängt an
+`grabnar-backup.service`, `grabnar-purge-applications.service` und
+`grabnar-backup-check.service`. Die Vorlagen-Unit schickt die letzten 30 Journalzeilen der
+gescheiterten Unit per Mail.
+
+**Der Timer feuert gar nicht mehr.** Dann meldet sich OnFailure nie, weil nichts scheitert.
+Dagegen läuft `grabnar-backup-check.timer` täglich um 08:00 und prüft das Ergebnis statt des
+Laufs: Gibt es zu jeder der vier Dateiarten eine Sicherung, ist die neueste jünger als 36 Stunden,
+und hält sie `gzip -t` stand? Eine vorhandene, aber kaputte Datei ist schlimmer als eine
+fehlende – sie beruhigt.
+
+Gemeldet wird über `deploy/notify.sh` an `ALERT_EMAIL` aus `cms.env`, per
+`manage.py send_report_mail`, also über dieselbe SMTP-Konfiguration wie die Formularmails. Ein
+zweiter Mailweg wäre ein zweiter Weg, der unbemerkt kaputtgehen kann. `ALERT_EMAIL` ist bewusst
+von `FORMS_NOTIFY_EMAIL` getrennt: Sobald die Formularadresse auf die Firma umgestellt wird,
+sollen Betriebsmeldungen nicht dort landen. Fehlt `ALERT_EMAIL`, fällt `notify.sh` auf
+`FORMS_NOTIFY_EMAIL` zurück – eine Meldung an die falsche Adresse ist immer noch besser als keine.
+
+Meldeweg von Hand prüfen:
+
+```
+echo "Test" | /srv/grabnar/repo/deploy/notify.sh "Test: Meldeweg"
+```
+
 #### Wiederherstellung
 
 ```
