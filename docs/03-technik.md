@@ -158,7 +158,7 @@ Seed: `cms/fixtures/dev.json` mit Beispielseiten für alle Blocks, damit das Fro
 - Kartenschriften: `web/public/map-fonts/NotoSans/0-255.pbf` ist Noto Sans als Glyphen-Atlas,
   nur Latin-1 – genug für deutsche Straßennamen und 76 KB statt 200 KB. Lizenz (OFL 1.1) liegt
   als `web/public/map-fonts/OFL.txt` daneben, wie die Lizenz es verlangt.
-- Bewerbungsdaten: Löschfrist (z. B. 6 Monate) als Management-Command `purge_applications`, im Admin dokumentiert.
+- Formulardaten, Löschfristen: `purge_applications` löscht Bewerbungen samt Lebenslauf nach `FORMS_APPLICATION_RETENTION_DAYS` (180), `purge_contacts` Kontaktanfragen nach `FORMS_CONTACT_RETENTION_DAYS` (365). Beide laufen nachts um 04:00 aus derselben Unit `grabnar-purge-applications.service`; beide kennen `--days` und `--dry-run`.
 - Analytics falls gewünscht: selbst gehostetes Plausible/Umami, cookielos.
 
 ### Auftragsverarbeitung Hosting (Akamai Connected Cloud / Linode)

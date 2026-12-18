@@ -1,5 +1,5 @@
 [Unit]
-Description=Nightly purge of old application submissions
+Description=Nightly purge of old form submissions
 
 [Timer]
 OnCalendar=*-*-* 04:00:00

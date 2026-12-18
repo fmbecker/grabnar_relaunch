@@ -53,7 +53,7 @@ Einmalige Einrichtung (Details: `docs/03-technik.md`):
    hängt und dessen Name sich beim Neuanlegen ändert. Nach außen bleibt Port 9000 zu
    (Default-Policy DROP, offen sind nur 22/80/443), und jede Anfrage braucht weiterhin
    `X-Hook-Secret`.
-4. Purge-Timer: beide `grabnar-purge-applications.*` nach `/etc/systemd/system/`, `systemctl enable --now grabnar-purge-applications.timer`.
+4. Purge-Timer: beide `grabnar-purge-applications.*` nach `/etc/systemd/system/`, `systemctl enable --now grabnar-purge-applications.timer`. Die Unit ruft nacheinander `purge_applications` und `purge_contacts` auf – wird sie geändert, genügt Kopieren und `systemctl daemon-reload`, der Timer bleibt wie er ist.
 5. **Nginx** – die Configs werden direkt aus dem Repo verlinkt, Änderungen kommen mit jedem Deployment
    (`build-web.sh` prüft mit `nginx -t` und lädt neu). Genau **eine** davon ist aktiv:
    - `nginx/grabnar-staging.conf` – Phase 1, `mbg.aivii.de`, ganze Seite hinter Basic-Auth, `X-Robots-Tag: noindex`.

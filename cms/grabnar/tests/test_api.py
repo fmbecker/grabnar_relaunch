@@ -365,6 +365,45 @@ def test_analytics_settings(client):
         ss.save()
 
 
+def test_purge_commands_keep_the_retention_promise():
+    """Both nightly purges: what is past its period goes, what is inside it stays. The privacy
+    policy names 180 days for applications and 12 months for contact enquiries."""
+    import io
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from forms_api.models import ApplicationSubmission, ContactSubmission
+
+    def aged(model, days, **extra):
+        obj = model.objects.create(name="Alt", email="alt@example.com", **extra)
+        # created_at is auto_now_add, so the age has to be written past the field.
+        model.objects.filter(pk=obj.pk).update(created_at=timezone.now() - timedelta(days=days))
+        return obj.pk
+
+    old_contact = aged(ContactSubmission, 400)
+    young_contact = aged(ContactSubmission, 300)
+    old_application = aged(ApplicationSubmission, 200)
+    young_application = aged(ApplicationSubmission, 100)
+
+    out = io.StringIO()
+    call_command("purge_contacts", "--dry-run", stdout=out)
+    assert "1 contact" in out.getvalue()
+    assert ContactSubmission.objects.filter(pk=old_contact).exists()
+
+    call_command("purge_contacts", stdout=io.StringIO())
+    call_command("purge_applications", stdout=io.StringIO())
+
+    assert not ContactSubmission.objects.filter(pk=old_contact).exists()
+    assert ContactSubmission.objects.filter(pk=young_contact).exists()
+    assert not ApplicationSubmission.objects.filter(pk=old_application).exists()
+    assert ApplicationSubmission.objects.filter(pk=young_application).exists()
+
+    # The two commands keep to their own table.
+    call_command("purge_contacts", "--days", "1", stdout=io.StringIO())
+    assert ApplicationSubmission.objects.filter(pk=young_application).exists()
+
+
 def test_send_report_mail(monkeypatch):
     import io
 
