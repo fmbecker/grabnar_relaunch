@@ -144,7 +144,7 @@ unrichtig. Behoben, siehe unten.
 | „Register AG Stuttgart“ → „Amtsgericht Stuttgart“ | benennt das Registergericht eindeutig; live |
 | Überschrift „Diensteanbieter“ über dem Anbieterblock ergänzt | benennt die Angabe nach § 5 Abs. 1 Nr. 1 DDG; live |
 | Bewerbungsverfahren beschreibt jetzt das Formular dieser Website, seine Felder und den IP-Prüfwert | behebt R2 und R6; live |
-| Die Kopie des Lebenslaufs im Postfach ist benannt, die 180-Tage-Zusage auf das eigene System bezogen | nimmt R1 die Unwahrheit; die Frist für die Postfachkopie fehlt weiter |
+| Die 180-Tage-Zusage ist auf das eigene System bezogen („Unterlagen, die in unserem System gespeichert sind“) | nimmt R1 die Unwahrheit; die Kopie im Postfach bleibt aber unerwähnt |
 | „mobile Applikationen“, „Social-Media-Profile“, Pixel-Tags und Drittanbieter-Cookies entfernt | behebt R9; live |
 | „Kontakt Datenschutzbeauftragter“ → „Kontakt in Datenschutzfragen“ | behebt R10; behauptet keine bestellte Person mehr; live |
 
@@ -158,7 +158,8 @@ Angaben voraus, die nur der Betrieb liefern kann. Formulierungen der Datenschutz
 Rechtstexte; dort ist nur geändert worden, was sich am Code nachprüfen lässt – welche Felder die
 Formulare erheben, dass der Prüfwert der IP-Adresse gespeichert wird, dass der Lebenslauf seit dem
 13.12.2026 zusätzlich im Postfach liegt, und dass es weder App noch Social-Media-Profil noch
-Zählpixel gibt. Keine Frist und keine Zusage ist neu erfunden worden.
+Zählpixel gibt. Keine Frist und keine Zusage ist neu erfunden worden. Der Hinweis auf die Kopie im
+Postfach ist am selben Tag auf Weisung wieder entfernt worden, siehe unten.
 
 ## Verbleibende Risiken
 
@@ -181,9 +182,13 @@ Zählpixel gibt. Keine Frist und keine Zusage ist neu erfunden worden.
    wird, welche Behörde die AÜG-Erlaubnis erteilt hat und welche die Bewachungserlaubnis. Alle drei
    stehen auf den Urkunden. Dass die Bewachungserlaubnis nicht beworben werden soll, ändert nichts
    an der Pflicht, die Aufsichtsbehörde zu nennen – das ist abzuwägen.
-2. **R1, Rest:** Die Erklärung benennt die Kopie im Postfach jetzt, nennt aber keine Frist dafür.
-   Zu entscheiden ist, wie lange sie dort bleibt – und ob das von Hand geschieht oder die
-   Benachrichtigung den Lebenslauf künftig wieder nur verlinkt.
+2. **R1, Rest:** Die Kopie des Lebenslaufs im Postfach wird in der Erklärung nicht erwähnt. Sie
+   war vom 18.12.2026 an für einige Stunden benannt; auf Weisung des Inhabers ist der Satz wieder
+   entfernt worden. Die Zusage ist dadurch nicht mehr unwahr, weil sie ausdrücklich nur noch für
+   das eigene System gilt – über die zweite Kopie erfahren Bewerber aber nichts, und Art. 13
+   Abs. 2 lit. a DSGVO verlangt die Speicherdauer für jede Verarbeitung. Entweder die
+   Benachrichtigung verlinkt den Lebenslauf künftig wieder, statt ihn anzuhängen – dann gibt es
+   nichts zu nennen –, oder die Erklärung nennt Kopie und Frist. Das gehört in die Rechtsprüfung.
 3. **R7:** Aufbewahrungsdauer für Kontaktanfragen festlegen. `ContactSubmission` wird von keinem
    Auftrag gelöscht; `purge_applications` greift nur auf Bewerbungen. Steht die Frist fest, ist der
    Befehl dafür ein kleiner Zwilling des vorhandenen, samt Timer.
