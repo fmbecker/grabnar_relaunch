@@ -1,5 +1,6 @@
 [Unit]
 Description=Purge old form submissions (GDPR retention)
+OnFailure=grabnar-alert@%n.service
 
 [Service]
 Type=oneshot

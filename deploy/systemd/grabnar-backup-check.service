@@ -1,0 +1,7 @@
+[Unit]
+Description=Verify that the nightly backup actually happened
+OnFailure=grabnar-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/grabnar/repo/deploy/backup-check.sh

@@ -1,0 +1,6 @@
+[Unit]
+Description=Report a failed unit by e-mail (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'journalctl -u %i -n 30 --no-pager | /srv/grabnar/repo/deploy/notify.sh "Fehlgeschlagen: %i"'

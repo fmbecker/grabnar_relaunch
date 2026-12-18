@@ -1,5 +1,6 @@
 [Unit]
 Description=Nightly backup (databases, media, env files)
+OnFailure=grabnar-alert@%n.service
 
 [Service]
 Type=oneshot
