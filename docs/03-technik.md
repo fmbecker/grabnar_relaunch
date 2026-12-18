@@ -35,7 +35,7 @@ Geprüfte Alternativen:
 - Datenzugriff zur Build-Zeit in `src/lib/wagtail.ts` (`fetch` gegen `WAGTAIL_API_URL`), Typen in `src/lib/types.ts`. Optional: Typen aus einem OpenAPI-Schema generieren, falls das CMS `drf-spectacular` bekommt.
 - Routing: `src/pages/[...slug].astro` mit `getStaticPaths()` aus `/api/v2/pages/?type=…&fields=…`. Pro Seitentyp eine Layout-Komponente, Blocks per `switch(block.type)` auf die Komponenten gemappt.
 - Bilder: Wagtail-Renditions, `<picture>` mit `srcset`, `loading="lazy"`.
-- SEO: `src/components/Seo.astro` (Title, Description, OG, Canonical), `@astrojs/sitemap`, JSON-LD `LocalBusiness` auf Home/Kontakt, `JobPosting` auf JobPage.
+- SEO: `src/components/Seo.astro` (Title, Description, OG, Canonical), `@astrojs/sitemap`, JSON-LD `LocalBusiness` auf Home/Kontakt, `JobPosting` auf JobPage. Die `LocalBusiness` trägt `@id` (`…/#org`) und `sameAs`. Die `sameAs`-Liste kommt aus dem CMS – die Social-Media-Links aus den Website-Einstellungen plus der Eintrag im Zertifikatsregister (`certificate_url`, derzeit Certipedia) –, nie aus dem Code. Trägt niemand ein Profil ein, fehlt `sameAs` ganz; ein erfundenes Profil wäre schlimmer als ein fehlendes.
 - Fonts selbst gehostet (`public/fonts/`), kein externes CDN.
 - Hosting: siehe Abschnitt „Hosting auf neuem VPS“ – statisches Build-Verzeichnis `web/dist/` wird von Nginx ausgeliefert.
 
