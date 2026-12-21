@@ -260,6 +260,53 @@ auspacken und `deploy.sh` den Rest holen lassen.
 - `cms.yml`: ruff, `manage.py check`, Migrations-Check, Tests, Docker-Build.
 - `web.yml`: `pnpm lint`, `astro check`, Build gegen Staging-API.
 
+## Content-Security-Policy
+
+Stand 21.12.2026, nachgemessen. Die Richtlinie der Seiten steht als `<meta http-equiv>` in jeder
+Seite – Astro schreibt sie beim Bauen und hängt die Hashes seiner eigenen Inline-Skripte und
+-Stile selbst an (`web/astro.config.ts` → `security.csp`, Hilfsfunktionen in `web/src/lib/csp.ts`).
+Was von Einstellungen abhängt, kommt je Seite dazu (`web/src/layouts/Base.astro`), denn Astro
+schreibt das `<meta>`, sobald `<head>` fertig ist: was ein Baustein im `<body>` später meldet, käme
+zu spät.
+
+| Direktive | Wert | Woher |
+|---|---|---|
+| `default-src` | `'self'` | Grundlage; deckt alles ab, was keine eigene Direktive hat (`media-src`, `worker-src`, `child-src`) |
+| `script-src` | `'self'` + Umami-Script-Host + 9 SHA-256-Hashes | eigene Skripte aus `/_astro/`, das Umami-Script, Inline-Skripte mit Hash – **kein** `'unsafe-inline'`, **kein** `'unsafe-eval'` |
+| `style-src` | `'self'` + 3 SHA-256-Hashes | eigenes Stylesheet, Astros Inline-Stile – kein `'unsafe-inline'`, weil nirgends ein `style`-Attribut gesetzt wird (0 Dateien im Build) |
+| `img-src` | `'self' data:` | Bilder kommen als WebP-Renditions aus dem CMS, also von der eigenen Domain; `data:` für die Inline-SVGs. Ein eigener Medien-Host käme hier dazu (`MEDIA_ORIGIN`) |
+| `connect-src` | `'self'` + Formular- und Umami-Host | `POST /api/forms/…` und die Zählpixel-Anfragen von Umami. Beides liegt heute auf derselben Domain, der Eintrag ist also doppelt gemoppelt und bleibt trotzdem stehen, weil beide Adressen aus Einstellungen kommen |
+| `frame-src` | `'none'`, auf `/karriere/` der Portal-Host | nur dort steht ein `job_embed`-Block; `web/src/lib/csp.ts` → `frameOrigins()` sammelt die Hosts aus dem Seiteninhalt |
+| `font-src` | `'self'` | Schriften liegen im Build, auch die Kartenschriften unter `/map-fonts/` – keine Google Fonts |
+| `form-action` | `'self'` | das Kontakt- und das Bewerbungsformular senden an die eigene Domain |
+| `object-src` | `'none'` | kein Flash, kein `<embed>` |
+| `base-uri` | `'self'` | ein eingeschleustes `<base>` kann relative Adressen nicht umbiegen |
+| `manifest-src` | `'self'` | Web-App-Manifest |
+| `frame-ancestors` | `'self'` | **nicht** im `<meta>` möglich, deshalb als Kopfzeile von Nginx (`deploy/nginx/security-headers.conf`); `X-Frame-Options: SAMEORIGIN` bleibt für alte Browser daneben stehen. `'self'` statt `'none'`, weil der Wagtail-Admin die Live-Vorschau im iframe zeigt |
+
+Die Kartenkacheln (`/map-tiles/`) und die Kartenschriften (`/map-fonts/`) laufen über den eigenen
+Proxy, nicht über openfreemap – deshalb braucht MapLibre keine fremde Quelle in der Richtlinie.
+Das Bewerberportal ist die einzige fremde Quelle überhaupt, und auch die lädt erst nach einem
+Klick (Zwei-Klick-Lösung in `blocks/JobEmbed.astro`).
+
+**Nachgemessen am 21.12.2026** mit headless Chromium (Playwright im Container), `securitypolicy-
+violation`-Ereignisse, Konsolenfehler und fehlgeschlagene Anfragen mitgeschrieben: Startseite,
+`/kontakt/` (durchgescrollt, bis die Karte lädt – Canvas und Vektorkacheln kommen), `/karriere/`
+(Portal-Button geklickt, iframe lädt), `/unternehmen/`, eine Leistungsseite, `/datenschutz/` und
+eine 404-Seite. **Null Verstöße.** Die Richtlinie listet also genau das, was die Seite benutzt.
+
+Nicht abgedeckt: **der Wagtail-Admin hat keine eigene Richtlinie**, nur `frame-ancestors` aus der
+Kopfzeile. Wagtail ist dafür noch nicht bereit – das Sammel-Issue
+[wagtail#1288](https://github.com/wagtail/wagtail/issues/1288) ist offen, der Admin benutzt
+weiterhin Inline-Skripte ohne Nonce. Eine Richtlinie mit `'unsafe-inline'` wäre machbar und würde
+immerhin fremde Skript-Hosts und den Abfluss von Daten an fremde Adressen ausschließen; sie lässt
+sich aber nur angemeldet prüfen, also erst nach Absprache.
+
+Hochgeladene Dateien unter `/media/` haben eine eigene, schärfere Richtlinie
+(`default-src 'none'; … sandbox`), damit ein SVG mit Skript beim direkten Aufruf nichts ausführt.
+Dort gehen zwei `Content-Security-Policy`-Kopfzeilen raus; beide gelten, je Direktive zählt die
+strengere.
+
 ## Versionen und Updates
 
 - **Wagtail: nur LTS-Linien.** Aktuell 7.4 LTS (seit 30.10.2026, vorher 7.3). LTS-Versionen bekommen
