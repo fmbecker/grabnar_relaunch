@@ -15,6 +15,18 @@
  * Sending: deploy/umami/send-report.sh (systemd timer grabnar-umami-report).
  *
  *   --demo   render with built-in sample numbers, no Umami needed (to check the layout)
+ *
+ * Visits are limited to one origin group, Germany by default: --region=de | europa | welt |
+ * alle (REPORT_REGION). The three are a partition – "europa" is Europe WITHOUT Germany – so
+ * their visitor counts add up to the total, and the report shows all three side by side
+ * whichever one it is limited to.
+ *
+ * Why limit at all: the company sells in and around Stuttgart, and in week 51/2026 three fifths
+ * of the measured sessions came from data centres abroad, one page deep. They lifted "visitors"
+ * by 22 % while the German traffic fell by 4 %. Every rate in the report compares two such
+ * weeks, so without the limit the trend mostly shows how much was crawled.
+ *
+ * The 404 list is never limited – a broken link found by a crawler is still a broken link.
  */
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -132,6 +144,32 @@ function targetPeriod() {
 const CUR = targetPeriod();
 const PREV = CUR.previous();
 
+/**
+ * Europe by UN M49, plus XK for Kosovo, which the geo databases use and M49 does not know.
+ * Cyprus and Turkey count as Western Asia there and are therefore not in this list; Russia is.
+ * The list only has to be a line somebody can check, not a verdict on where Europe ends.
+ */
+const EUROPE = new Set(("AL AD AT AX BA BE BG BY CH CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE "
+  + "LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK").split(" "));
+
+const REGIONS = {
+  de: { name: "Deutschland", holds: (c) => c === "DE" },
+  europa: { name: "Übriges Europa", holds: (c) => c !== "DE" && EUROPE.has(c) },
+  welt: { name: "Restliche Welt", holds: (c) => !EUROPE.has(c) },
+};
+// A bare --region would silently mean "de", the opposite of what someone typing it expects.
+if (args.region === true) {
+  console.error(`--region braucht einen Wert: ${Object.keys(REGIONS).join(" | ")} | alle.`);
+  process.exit(2);
+}
+const chosenRegion = (typeof args.region === "string" ? args.region : process.env.REPORT_REGION ?? "de").toLowerCase();
+if (!(chosenRegion in REGIONS) && !/^(alle|all)$/.test(chosenRegion)) {
+  console.error(`--region=${chosenRegion}: erwartet wird ${Object.keys(REGIONS).join(", ")} oder alle.`);
+  process.exit(2);
+}
+const REGION = chosenRegion in REGIONS ? chosenRegion : null;
+const regionName = REGION ? REGIONS[REGION].name : null;
+
 // ---------------------------------------------------------------- Umami API
 
 const { UMAMI_URL, UMAMI_API_KEY, UMAMI_WEBSITE_ID } = process.env;
@@ -143,6 +181,19 @@ async function api(path, params = {}) {
   return res.json();
 }
 const range = (r) => ({ startAt: r.startAt, endAt: r.endAt, timezone: TZ });
+/**
+ * The limit as Umami takes it: `country` accepts a comma-separated list and ORs it. Europe and
+ * the rest of the world have no filter of their own, so the list is built from the countries
+ * actually measured – in both periods, because the same filter also fetches what the report
+ * compares against. An empty `country=` would be no filter at all rather than an empty one, so
+ * a group nobody visited from gets ZZ, which is not an assigned code.
+ */
+function regionFilter(seen) {
+  if (!REGION) return {};
+  if (REGION === "de") return { country: "DE" };
+  const list = [...new Set(seen)].filter(REGIONS[REGION].holds);
+  return { country: list.length ? list.join(",") : "ZZ" };
+}
 const rows = (data) =>
   (Array.isArray(data) ? data : data?.data ?? []).map((r) => ({
     label: String(r.x ?? r.value ?? r.name ?? "–"),
@@ -154,39 +205,59 @@ async function soft(fn, fallback) {
 }
 
 async function collect() {
-  const stats = await api("/stats", range(CUR)); // includes .comparison for the previous period
+  // Origins first: they fill the table at the top of the report and, at the same time, give the
+  // country list every other query below is limited with.
+  const countriesOf = (r) => soft(async () => rows(await api("/metrics", { ...range(r), type: "country", limit: 300 })), []);
+  const [countriesCur, countriesPrev] = await Promise.all([countriesOf(CUR), countriesOf(PREV)]);
+  const origins = Object.entries(REGIONS).map(([key, def]) => ({
+    key,
+    name: def.name,
+    cur: countriesCur.filter((c) => def.holds(c.label)).reduce((n, c) => n + c.value, 0),
+    prev: countriesPrev.filter((c) => def.holds(c.label)).reduce((n, c) => n + c.value, 0),
+  }));
+  const geo = regionFilter([...countriesCur, ...countriesPrev].map((c) => c.label));
+  const stats = await api("/stats", { ...range(CUR), ...geo }); // includes .comparison for the previous period
   const goalList = (await api("/goals", { pageSize: 200 })).data ?? [];
   const funnelList = (await api("/funnels", { pageSize: 200 })).data ?? [];
   const goals = [];
   for (const def of reports.goals) {
     const saved = goalList.find((g) => g.name === def.name);
     if (!saved) { console.error(`Hinweis: Ziel „${def.name}“ fehlt in Umami (setup-reports.mjs ausführen).`); continue; }
-    const [cur, prev] = await Promise.all([api(`/goals/${saved.id}/stats`, range(CUR)), api(`/goals/${saved.id}/stats`, range(PREV))]);
+    const [cur, prev] = await Promise.all([
+      api(`/goals/${saved.id}/stats`, { ...range(CUR), ...geo }),
+      api(`/goals/${saved.id}/stats`, { ...range(PREV), ...geo }),
+    ]);
     goals.push({ name: def.name, num: Number(cur?.num ?? 0), total: Number(cur?.total ?? 0), prev: Number(prev?.num ?? 0) });
   }
   const funnelDef = funnelList.find((f) => f.name === FUNNEL_INQUIRY);
-  const funnel = funnelDef ? await soft(() => api(`/funnels/${funnelDef.id}/stats`, range(CUR)), []) : [];
-  const values = (eventName, propertyName, r = CUR) =>
-    soft(async () => rows(await api("/event-data/values", { ...range(r), eventName, propertyName })), []);
-  const metric = (type, limit = 10) => soft(async () => rows(await api("/metrics", { ...range(CUR), type, limit })).slice(0, limit), []);
+  const funnel = funnelDef ? await soft(() => api(`/funnels/${funnelDef.id}/stats`, { ...range(CUR), ...geo }), []) : [];
+  // `where` is the limit for this one query: the 404 list passes {} and so covers every origin.
+  const values = (eventName, propertyName, r = CUR, where = geo) =>
+    soft(async () => rows(await api("/event-data/values", { ...range(r), ...where, eventName, propertyName })), []);
+  const metric = (type, limit = 10) => soft(async () => rows(await api("/metrics", { ...range(CUR), ...geo, type, limit })).slice(0, limit), []);
   const [leadChannel, leadService, notFound, notFoundPrev, pages, referrers, channels, devices, utm] = await Promise.all([
     values("lead", "channel"),
     values("lead", "service"),
-    values("page-not-found", "path"),
-    values("page-not-found", "path", PREV),
+    values("page-not-found", "path", CUR, {}),
+    values("page-not-found", "path", PREV, {}),
     metric("path"),
     metric("referrer"),
     metric("channel"),
     metric("device", 5),
     metric("utmSource"),
   ]);
-  return { stats, goals, funnel, leadChannel, leadService, notFound, notFoundPrev, pages, referrers, channels, devices, utm };
+  return { stats, origins, goals, funnel, leadChannel, leadService, notFound, notFoundPrev, pages, referrers, channels, devices, utm };
 }
 
 function demo() {
   return {
     stats: { pageviews: 2140, visitors: 812, visits: 951, bounces: 470, totaltime: 95100,
       comparison: { pageviews: 1890, visitors: 700, visits: 820, bounces: 430, totaltime: 80200 } },
+    origins: [
+      { key: "de", name: "Deutschland", cur: 812, prev: 700 },
+      { key: "europa", name: "Übriges Europa", cur: 143, prev: 160 },
+      { key: "welt", name: "Restliche Welt", cur: 708, prev: 402 },
+    ],
     goals: [
       { name: "Kontakte gesamt", num: 23, total: 812, prev: 31 },
       { name: "Anfragen (Formular)", num: 9, total: 812, prev: 12 },
@@ -260,6 +331,11 @@ function analyse(d) {
   const prev404 = new Set(d.notFoundPrev.map((r) => r.label));
   const new404 = d.notFound.filter((r) => !prev404.has(r.label) && r.value >= 2 && !/\.(php|env|xml)$|wp-/i.test(r.label));
   if (new404.length) notes.push(["warn", `Neue nicht gefundene Adressen: ${new404.slice(0, 3).map((r) => r.label).join(", ")} – Weiterleitung prüfen.`]);
+  if (REGION) {
+    const all = d.origins.reduce((n, g) => n + g.cur, 0);
+    const mine = d.origins.find((g) => g.key === REGION)?.cur ?? 0;
+    if (all > mine) notes.push(["info", `Gezählt wird nur ${regionName}: ${fmt(mine)} von ${fmt(all)} Besuchern.`]);
+  }
   const topService = d.leadService[0];
   if (topService) notes.push(["info", `Die meisten Kontakte mit Leistungsbezug: ${topService.label} (${topService.value}).`]);
   return { k, notes };
@@ -297,6 +373,13 @@ function render(d, { k, notes }) {
   const goalRows = d.goals.map((g) => [
     esc(g.name), fmt(g.num), g.total ? `${(Math.round((g.num / g.total) * 1000) / 10).toLocaleString("de-DE")} %` : "–", `${fmt(g.prev)} ${delta(pct(g.num, g.prev))}`,
   ]);
+  const originTotal = d.origins.reduce((n, g) => n + g.cur, 0);
+  const originRows = d.origins.map((g) => [
+    `${esc(g.name)}${REGION === g.key ? " <span style=\"color:" + C.brand + "\">(dieser Bericht)</span>" : ""}`,
+    fmt(g.cur),
+    originTotal ? `${Math.round((g.cur / originTotal) * 100)} %` : "–",
+    `${fmt(g.prev)} ${delta(pct(g.cur, g.prev))}`,
+  ]);
   const first = num(d.funnel[0]?.visitors);
   const funnelRows = d.funnel.map((s, i) => [
     `${i + 1}. ${esc(label(s.value))}`, fmt(num(s.visitors)), first ? `${Math.round((num(s.visitors) / first) * 100)} %` : "–",
@@ -310,6 +393,7 @@ function render(d, { k, notes }) {
   <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85">www.grabnar.de</div>
   <div style="font-size:22px;font-weight:bold;margin-top:4px">${esc(title)}</div>
   <div style="font-size:13px;opacity:.85;margin-top:4px">Vergleich mit ${esc(PREV.name)}</div>
+  ${regionName ? `<div style="font-size:13px;opacity:.85;margin-top:2px">Nur Besuche aus: ${esc(regionName)}</div>` : ""}
 </td></tr>
 <tr><td style="padding:8px 24px 24px">
 ${notes.length ? h2("Auf einen Blick") + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${notes.map(([kind, text]) => `<tr><td style="padding:6px 10px;border-left:3px solid ${noteColor[kind]};background:${C.soft}">${esc(text)}</td></tr><tr><td style="height:6px"></td></tr>`).join("")}</table>` : ""}
@@ -317,6 +401,8 @@ ${h2("Besucher")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px"><tr>
 ${tiles.map(([t, v, dl]) => `<td width="20%" valign="top" style="padding:10px 6px;border:1px solid ${C.line};text-align:center"><div style="color:${C.muted};font-size:12px">${t}</div><div style="font-size:19px;font-weight:bold;margin:4px 0">${v}</div><div style="font-size:12px">${dl}</div></td>`).join("\n")}
 </tr></table>
+${h2("Besucher nach Herkunft")}
+${table(["Herkunft", "Besucher", "Anteil", CUR.comparison], originRows)}
 ${h2("Kontakte und Ziele")}
 ${d.goals.length ? table(["Ziel", "Besucher", "Anteil", CUR.comparison], goalRows) : `<p style="color:${C.muted};font-size:14px">Keine Ziele gefunden – deploy/umami/setup-reports.mjs ausführen.</p>`}
 ${list("Kontakte nach Weg", d.leadChannel)}
@@ -327,9 +413,10 @@ ${list("Herkunft", d.referrers, undefined, raw)}
 ${list("Kanäle", d.channels)}
 ${list("Geräte", d.devices)}
 ${d.utm.length ? list("Kampagnen (UTM-Quelle)", d.utm) : ""}
-${list("Nicht gefundene Adressen (404)", d.notFound, "Keine – alle aufgerufenen Adressen existieren.", raw)}
+${list(`Nicht gefundene Adressen (404)${regionName ? ", alle Herkünfte" : ""}`, d.notFound, "Keine – alle aufgerufenen Adressen existieren.", raw)}
 <p style="font-size:12px;color:${C.muted};margin-top:28px;line-height:1.5">Automatisch erstellt aus Umami (ohne Cookies, keine Einzelpersonen).
-„Besucher“ bei Zielen = Besucher mit mindestens einem Abschluss, Anteil bezogen auf alle Besucher. Zeitraum: ${esc(CUR.name)}, Zeitzone Europe/Berlin.</p>
+„Besucher“ bei Zielen = Besucher mit mindestens einem Abschluss, Anteil bezogen auf alle Besucher. Zeitraum: ${esc(CUR.name)}, Zeitzone Europe/Berlin.
+${regionName ? `Alle Zahlen außer der Herkunftstabelle und der 404-Liste zählen nur Besuche aus: ${esc(regionName)}. „Übriges Europa“ ist Europa ohne Deutschland, die drei Gruppen ergeben zusammen alle Besucher.` : "Gezählt werden Besuche aus allen Ländern."}</p>
 </td></tr></table>
 </td></tr></table>
 </body></html>`;

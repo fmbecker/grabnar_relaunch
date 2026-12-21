@@ -183,11 +183,42 @@ Vorwoche, alle Ziele aus `reports.json` mit Anteil und Vorwoche, Kontakte nach W
 Anfrage-Funnel Schritt für Schritt, meistbesuchte Seiten, Herkunft, Kanäle, Geräte, UTM-Kampagnen
 und nicht gefundene Adressen. Nur Summen, keine Einzelbesuche.
 
+### Herkunftsgruppen
+
+Die Besucher werden in drei Gruppen geteilt, die zusammen alle ergeben:
+
+| Gruppe | `--region` | Inhalt |
+|---|---|---|
+| Deutschland | `de` (Vorgabe) | `DE` |
+| Übriges Europa | `europa` | Europa **ohne** Deutschland |
+| Restliche Welt | `welt` | alles andere |
+
+Die Tabelle „Besucher nach Herkunft“ zeigt immer alle drei mit Vorwochenvergleich. Alle übrigen
+Zahlen des Berichts zählen nur **eine** Gruppe – voreingestellt Deutschland (`REPORT_REGION`,
+für einen einzelnen Lauf `--region=welt`, `--region=alle` für den Gesamtstand).
+
+Warum überhaupt beschränkt: In KW 51/2026 kamen 112 der 186 Besucher nicht aus Deutschland, fast
+alle eine Seite tief und aus Rechenzentren – Council Bluffs, Ashburn, Boardman, Hongkong. Die
+Gruppe „Restliche Welt“ wuchs von 58 auf 90 Besucher (+55 %) und hob die Gesamtzahl um 22 %,
+während Deutschland von 77 auf 74 fiel. Die Absprungrate stand dadurch bei 66 statt 44 %, die
+Besuchsdauer bei 0:32 statt 0:44 min, und drei Leistungsseiten standen unter den meistbesuchten,
+ohne einen einzigen deutschen Aufruf. Da jede Veränderungsrate im Bericht zwei solche Wochen
+vergleicht, zeigte sie ohne die Beschränkung vor allem, wie viel gecrawlt wurde.
+
+Welche Länder zu Europa zählen, steht als Liste in `report.mjs` (`EUROPE`): Europa nach UN M49,
+dazu `XK` für den Kosovo. Zypern und die Türkei gehören dort zu Westasien und sind deshalb nicht
+dabei, Russland schon. Umami kennt keinen Erdteil-Filter, nur `country` – das nimmt aber eine
+Liste mit Komma. Die Liste wird aus den tatsächlich gemessenen Ländern beider Zeiträume gebaut.
+
+Eine Zeile unter „Auf einen Blick“ nennt, wie viele Besucher dadurch wegfallen, damit die
+Beschränkung sichtbar bleibt. Ausgenommen ist außerdem die 404-Liste: Eine kaputte Adresse bleibt
+kaputt, auch wenn sie ein Crawler findet – so kam `/sitemap.xml` überhaupt erst ans Licht.
+
 | Datei | Aufgabe |
 |---|---|
-| `deploy/umami/report.mjs` | holt die Zahlen über die Umami-API und baut die HTML-Mail (`--week=JJJJ-WNN`, `--month`, `--month=JJJJ-MM`, `--out=…`, `--demo` für eine Vorschau ohne Umami) |
+| `deploy/umami/report.mjs` | holt die Zahlen über die Umami-API und baut die HTML-Mail (`--week=JJJJ-WNN`, `--month`, `--month=JJJJ-MM`, `--region=de\|europa\|welt\|alle`, `--out=…`, `--demo` für eine Vorschau ohne Umami) |
 | `deploy/umami/send-report.sh` | erzeugt den Bericht und verschickt ihn über `manage.py send_report_mail` im CMS-Container |
-| `deploy/umami/umami-report.env.example` | Vorlage für `/srv/grabnar/umami-report.env` (Umami-URL, API-Schlüssel, Website-ID, Empfänger) |
+| `deploy/umami/umami-report.env.example` | Vorlage für `/srv/grabnar/umami-report.env` (Umami-URL, API-Schlüssel, Website-ID, Empfänger, Herkunftsgruppe) |
 | `deploy/systemd/grabnar-umami-report.{service,timer}` | Zeitplan |
 
 Einrichten (nach dem Umami-Update und `setup-reports.mjs`):
