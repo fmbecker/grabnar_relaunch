@@ -16,7 +16,7 @@ Die Domain `grabnar.de` verwaltet Felix nicht selbst. Deshalb zwei Phasen:
 
 Alles, was die Adresse der Seite enthält, entsteht beim **Bauen** aus `PUBLIC_SITE_URL`
 (`web/src/lib/site.ts`): Canonical, `og:url`/`og:image` (`web/src/components/Seo.astro`), Sitemap
-(`@astrojs/sitemap`, `web/astro.config.ts`), JSON-LD (`web/src/lib/jsonld.ts`), `robots.txt`
+(`web/src/pages/sitemap.xml.ts`), JSON-LD (`web/src/lib/jsonld.ts`), `robots.txt`
 (`web/src/pages/robots.txt.ts`), Ziele der Alt-URL-Weiterleitungen (`web/scripts/redirects.mjs`),
 Formular-Endpunkt (Vorgabe `$PUBLIC_SITE_URL/api/forms`) und die Content-Security-Policy.
 Interne Links sind ohnehin nur Pfade (`pathFromHtmlUrl` in `web/src/lib/wagtail.ts`).
@@ -119,7 +119,7 @@ sudo certbot renew --dry-run --run-deploy-hooks
 - `curl -sI https://www.grabnar.de/` → `200`, ohne `X-Robots-Tag`; `https://grabnar.de/x` und
   `https://mbg.aivii.de/x` → `301` auf `https://www.grabnar.de/x`; `http://…` → `301`.
 - Quelltext der Startseite: `<link rel="canonical" href="https://www.grabnar.de/">`, kein `noindex`.
-- `https://www.grabnar.de/robots.txt` mit Sitemap-Zeile; `https://www.grabnar.de/sitemap-index.xml`
+- `https://www.grabnar.de/robots.txt` mit Sitemap-Zeile; `https://www.grabnar.de/sitemap.xml`
   enthält nur `www.grabnar.de`-URLs.
 - Alt-URLs aus `docs/redirects.csv` stichprobenartig: `301` auf `https://www.grabnar.de/…`.
 - Formular absenden; Betreff lautet „… über www.grabnar.de“.

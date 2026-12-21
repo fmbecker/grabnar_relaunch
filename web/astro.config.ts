@@ -1,7 +1,6 @@
 import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
 // Domain comes from the build environment (deploy/web.env); see web/src/lib/site.ts.
@@ -14,7 +13,9 @@ export default defineConfig({
   output: "static",
   adapter: node({ mode: "standalone" }),
   trailingSlash: "always",
-  integrations: [react(), sitemap({ filter: (page) => !page.includes("/preview/") })],
+  // Keine Sitemap-Integration: src/pages/sitemap.xml.ts schreibt sie selbst, weil nur dort das
+  // Änderungsdatum aus dem CMS zur Verfügung steht (lastmod).
+  integrations: [react()],
   vite: { plugins: [tailwindcss()] },
   // Images come pre-rendered from Wagtail; Astro's optimizer is not needed.
   image: { service: { entrypoint: "astro/assets/services/noop" } },

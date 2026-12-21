@@ -24,7 +24,7 @@ Content-Signal: ${CONTENT_SIGNAL}
 Allow: /
 Disallow: /preview/
 Disallow: /admin/
-Sitemap: ${new URL("/sitemap-index.xml", SITE_URL)}
+Sitemap: ${new URL("/sitemap.xml", SITE_URL)}
 `;
 
 const BLOCKED = `User-agent: *
