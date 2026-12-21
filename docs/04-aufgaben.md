@@ -146,7 +146,11 @@ Legende: 🤖 kann Claude Code weitgehend allein · 👤 braucht Felix (Zugänge
 - [ ] 👤 Domain-Verwalter vorab: TTL von `grabnar.de`/`www` auf 300 s, Termin für den Umzug
 - [x] 🤝 Domainumzug nach `docs/09-domainumzug.md` (DNS, Zertifikat, `web.env`/`cms.env`, `grabnar.conf`, Rebuild, Prüfliste) (27.11.2026, live unter `https://www.grabnar.de`)
 - [ ] 🤖 Nach Go-Live: 404-Check, Search Console Sitemap
-- [ ] 👤 Mediathek der Altseite (`/home/mbgsite/media/`, 135 Bilder) und MySQL-Dump offline sichern. **Der Altserver ist seit dem 21.12.2026 abgeschaltet** – ob das vorher geschehen ist, ist hier nicht festgehalten. Wenn nicht, hängt alles daran, ob beim Anbieter noch ein Backup oder ein Abbild der Instanz liegt; das verfällt je nach Tarif nach Tagen. Die Inhalte der Altseite selbst sind nicht verloren, sie stecken als Export in `docs/content-export/` und im neuen CMS – es geht um die Originalbilder in voller Auflösung und die Datenbank
+- [x] 👤 ~~Mediathek der Altseite und MySQL-Dump offline sichern~~ – **nicht geschehen, der Altserver ist am 21.12.2026 abgeschaltet worden** (Auskunft von Felix). Was damit weg ist, am 21.12.2026 nachgesehen:
+  - **135 Bilder** aus `/home/mbgsite/media/`, laut `docs/01-ist-analyse.md` überwiegend Unsplash-Stockfotos (Dateinamen wie `priscilla-du-preez-…-unsplash.jpg`). Die sind bei Unsplash wiederzubeschaffen; eigene Fotos der Firma waren ohnehin nicht dabei. Das Logo liegt gesichert im Repo (`docs/assets/logo-mbgrabnar.png`).
+  - **Die Datenbank der Altseite** (Wagtail 2.14 + coderedcms 0.22). Die Texte sind als Markdown in `docs/content-export/` (36 Seiten) und im neuen CMS; verloren sind Revisionsverlauf, Formulareingänge und der nicht migrierte alte Seitenbaum „Home -alt“.
+  - **Das alte Umami** lief ebenfalls dort (MySQL). Seine Zahlen sind nirgends übernommen – die Statistik des neuen Servers beginnt am 27.11.2026. Ein Vorjahresvergleich ist damit nicht mehr möglich.
+  - Nicht nachprüfbar von hier: ob beim Anbieter noch ein Abbild der Instanz liegt. Das wäre die letzte Möglichkeit und verfällt je nach Tarif nach Tagen
 - [x] 👤 Altserver nach 4 Wochen abschalten (am 21.12.2026 abgeschaltet, knapp vier Wochen nach dem DNS-Umzug). Damit entfällt der Rückfallweg über die alte IP, siehe `docs/09-domainumzug.md`, Abschnitt „Zurück“
 
 ## Später / Ideen
