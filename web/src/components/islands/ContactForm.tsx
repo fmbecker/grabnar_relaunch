@@ -152,14 +152,22 @@ export default function ContactForm({ variant, successMessage, sourcePath, apiUr
     }
     try {
       const res = await fetch(endpoint, { method: "POST", body: data });
-      const json = (await res.json()) as { ok: boolean; errors?: Record<string, string[]> };
+      const json = (await res.json()) as { ok: boolean; id?: number; errors?: Record<string, string[]> };
       if (res.ok && json.ok) {
         setStatus("success");
         el.reset();
         setUserInvalid({});
-        if (isApplication) track(EVENT.applicationSent, { job: job?.title });
-        else track(EVENT.inquirySent, { service });
-        track(EVENT.lead, { channel: isApplication ? "application" : "form", service: isApplication ? undefined : service });
+        // Counted only when the server actually stored something. A submission the spam
+        // check rejects (honeypot, or sent within 3 s) is answered with 201 and no `id`, so
+        // the bot cannot tell it apart from a real send - and neither can this success
+        // screen, deliberately. Tracking it as well would turn every blocked attempt into an
+        // inquiry in the weekly report: of the two "Anfragen" of week 51, one was a bot
+        // (18.12.2026, forms_api/views.py sends the id only on the stored path).
+        if (json.id !== undefined) {
+          if (isApplication) track(EVENT.applicationSent, { job: job?.title });
+          else track(EVENT.inquirySent, { service });
+          track(EVENT.lead, { channel: isApplication ? "application" : "form", service: isApplication ? undefined : service });
+        }
       } else {
         const fieldErrors = json.errors ?? {};
         setErrors(fieldErrors);
