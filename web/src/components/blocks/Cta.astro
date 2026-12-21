@@ -22,11 +22,17 @@ const layer = [
 // still around 28 % opaque where the text ends – at seven columns the text would reach into the
 // part of the photo that is 60 % visible, and whether that still reads depends on the photo.
 const textCols = imgRight ? "lg:col-span-6" : "lg:col-span-6 lg:col-start-7";
+// The grid exists only to keep the text off the photo, so it is switched on with the photo. A
+// block without one has nothing to divide: as a grid without a col-span its text box became a
+// single column of twelve – 101 px wide at 1440 px, which is what the three overview pages
+// (/gebaeudedienste/, /handwerkerdienste/, /services/) showed until 21.12.2026. max-w-3xl is a
+// ceiling, not a width, so it could not hold the box open.
+const grid = value.image ? "lg:grid lg:grid-cols-12" : "";
 const sizes = "(min-width: 1024px) 62vw, 100vw";
 ---
 {value.style === "career" ? (
   <section class="section relative isolate overflow-hidden bg-brand-50">
-    <div class="container-x relative z-10 lg:grid lg:grid-cols-12">
+    <div class:list={["container-x relative z-10", grid]}>
       <div class={value.image ? textCols : ""}>
         <h2 class="h2">{value.heading}</h2>
         {value.text && <p class="lead mt-4 max-w-[46ch] text-ink-700">{value.text}</p>}
@@ -41,8 +47,12 @@ const sizes = "(min-width: 1024px) 62vw, 100vw";
   </section>
 ) : (
   <section class="band-accent on-dark relative isolate overflow-hidden bg-accent-600 text-white">
-    <div class="container-x relative z-10 py-section lg:grid lg:grid-cols-12">
-      <div class={value.image ? textCols : "max-w-3xl"}>
+    <div class:list={["container-x relative z-10 py-section", grid]}>
+      {/* Without a photo the box may be wider than the usual reading width, because the phone
+          number below it is set as a display element and is up to 908 px wide at its ceiling of
+          5.5rem. At max-w-3xl it stuck out of its own box; the paragraph stays at 46ch either
+          way, so the extra width only serves the heading and the number. */}
+      <div class={value.image ? textCols : "max-w-3xl lg:max-w-5xl"}>
         <h2 class="h2">{value.heading}</h2>
         {value.text && <p class="lead mt-4 max-w-[46ch] text-accent-100">{value.text}</p>}
         <LinkButton block="cta" link={value.link} service={service} class="mt-8" />
