@@ -83,5 +83,9 @@ Einmalige Einrichtung (Details: `docs/03-technik.md`):
 
 Jedes weitere Deployment: `./deploy.sh`. Es lädt das Image passend zum ausgecheckten Code (Tag `cms-<Tree-Hash von cms/>`) und wartet bis zu 15 Minuten, falls GitHub Actions noch baut. Auf dem Server wird nichts kompiliert.
 
+- Als `root` ausführen: `runuser -l felix -c 'cd /srv/grabnar/repo && deploy/deploy.sh'`. Ein einfaches
+  `sudo -u felix deploy/deploy.sh` reicht nicht – das ist keine Login-Shell, also fehlen Node und pnpm aus
+  fnm im PATH. Der CMS-Teil läuft dann durch, der Frontend-Build am Ende bricht mit `pnpm: command not
+  found` ab (zuletzt am 21.12.2026 passiert). Gleiches gilt für `build-web.sh` einzeln.
 - Zurückrollen: `CMS_IMAGE=ghcr.io/fmbecker/grabnar-cms:cms-<hash> ./deploy.sh` (der zuletzt laufende Tag steht in `/srv/grabnar/cms-image.txt`, alle Tags unter *Packages* auf GitHub).
 - Notfall ohne GitHub: `BUILD_LOCAL=1 ./deploy.sh` baut auf dem Server (braucht ca. 1 GB freien RAM). Inhaltsänderungen im CMS bauen das Frontend automatisch neu (Webhook, 60 s Debounce).
