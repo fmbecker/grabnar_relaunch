@@ -130,7 +130,7 @@ sudo certbot renew --dry-run --run-deploy-hooks
 - 👤 Google Search Console: Property `https://www.grabnar.de` per HTML-Datei bestätigen (kein
   DNS-Zugriff nötig: Datei in `web/public/` ablegen, committen, bauen), Sitemap einreichen.
 - 👤 404-Report in den ersten Wochen wöchentlich prüfen.
-- 👤 Altserver: Mediathek und MySQL-Dump offline sichern, nach 4 Wochen abschalten
+- 👤 Altserver: Mediathek und MySQL-Dump offline sichern, nach 4 Wochen abschalten (abgeschaltet am 21.12.2026)
   (`docs/04-aufgaben.md`, Phase 4).
 - 👤 `mbg.aivii.de` und sein Zertifikat behalten – die Weiterleitung in `grabnar.conf` braucht es.
 - 👤 HSTS geht ohne `includeSubDomains` raus (`deploy/nginx/security-headers.conf`): `mail`,
@@ -142,6 +142,11 @@ sudo certbot renew --dry-run --run-deploy-hooks
 
 ## Zurück
 
-Bis zum Abschalten des Altservers: 🌐 A/AAAA wieder auf die alte IP. Bei 300 s TTL ist das in
-wenigen Minuten wirksam; die neue Seite bleibt unter `mbg.aivii.de` erreichbar, sobald dort wieder
-`grabnar-staging.conf` und die Phase-1-Werte in `web.env`/`cms.env` stehen.
+**Dieser Weg besteht seit dem 21.12.2026 nicht mehr: der Altserver ist abgeschaltet.** Er lautete:
+A/AAAA wieder auf die alte IP, bei 300 s TTL in wenigen Minuten wirksam.
+
+Was heute bleibt, wenn der neue Server ausfällt: die nächtliche Sicherung in `/srv/backup/grabnar`
+(beide Datenbanken, Medien, die vier .env-Dateien, 30 Tage) auf einem neu aufgesetzten Server nach
+`deploy/README.md` einspielen. Sie liegt auf derselben Platte wie die Daten – gegen den Verlust des
+Servers hilft sie also nur, solange die Platte da ist. Das Offsite-Ziel ist in `docs/04-aufgaben.md`
+weiterhin offen und wiegt seit dem Abschalten des Altservers schwerer als vorher.
