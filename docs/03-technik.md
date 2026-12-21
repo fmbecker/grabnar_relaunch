@@ -35,7 +35,14 @@ Geprüfte Alternativen:
 - Datenzugriff zur Build-Zeit in `src/lib/wagtail.ts` (`fetch` gegen `WAGTAIL_API_URL`), Typen in `src/lib/types.ts`. Optional: Typen aus einem OpenAPI-Schema generieren, falls das CMS `drf-spectacular` bekommt.
 - Routing: `src/pages/[...slug].astro` mit `getStaticPaths()` aus `/api/v2/pages/?type=…&fields=…`. Pro Seitentyp eine Layout-Komponente, Blocks per `switch(block.type)` auf die Komponenten gemappt.
 - Bilder: Wagtail-Renditions, `<picture>` mit `srcset`, `loading="lazy"`.
-- SEO: `src/components/Seo.astro` (Title, Description, OG, Canonical), `@astrojs/sitemap`, JSON-LD `LocalBusiness` auf Home/Kontakt, `JobPosting` auf JobPage. Die `LocalBusiness` trägt `@id` (`…/#org`), `sameAs` und `alternateName`, die Startseite zusätzlich eine `WebSite` (`…/#website`) mit `publisher` auf die `@id` der Firma. `og:site_name` nennt den Firmennamen buchstabengleich zur JSON-LD; die Kurzform aus den Seitentiteln steht als `alternateName` daneben, damit lange und kurze Schreibweise erkennbar dasselbe Unternehmen meinen. Die Kurzform pflegt das CMS (Kontaktdaten → „Kurzform des Namens“). Die `sameAs`-Liste kommt aus dem CMS – die Social-Media-Links aus den Website-Einstellungen plus der Eintrag im Zertifikatsregister (`certificate_url`, derzeit Certipedia) –, nie aus dem Code. Trägt niemand ein Profil ein, fehlt `sameAs` ganz; ein erfundenes Profil wäre schlimmer als ein fehlendes.
+- SEO: `src/components/Seo.astro` (Title, Description, OG, Canonical), Sitemap, JSON-LD `LocalBusiness` auf Home/Kontakt, `JobPosting` auf JobPage. Die `LocalBusiness` trägt `@id` (`…/#org`), `sameAs` und `alternateName`, die Startseite zusätzlich eine `WebSite` (`…/#website`) mit `publisher` auf die `@id` der Firma. `og:site_name` nennt den Firmennamen buchstabengleich zur JSON-LD; die Kurzform aus den Seitentiteln steht als `alternateName` daneben, damit lange und kurze Schreibweise erkennbar dasselbe Unternehmen meinen. Die Kurzform pflegt das CMS (Kontaktdaten → „Kurzform des Namens“). Die `sameAs`-Liste kommt aus dem CMS – die Social-Media-Links aus den Website-Einstellungen plus der Eintrag im Zertifikatsregister (`certificate_url`, derzeit Certipedia) –, nie aus dem Code. Trägt niemand ein Profil ein, fehlt `sameAs` ganz; ein erfundenes Profil wäre schlimmer als ein fehlendes.
+- Sitemap: `src/pages/sitemap.xml.ts`, nicht `@astrojs/sitemap`. Die Integration kennt nur die
+  gebauten Routen und schrieb deshalb jeden Eintrag ohne `lastmod`; ein Crawler konnte daran nicht
+  erkennen, welche Seite sich geändert hat. Das Datum kommt aus Wagtails `last_published_at`, das
+  die API ohnehin zu jeder Seite mitliefert – veröffentlichen bewegt es also. `hide_from_sitemap`
+  wird dabei beachtet, was die Integration nicht tat. Die Adresse ist jetzt `/sitemap.xml`;
+  `/sitemap-index.xml` und `/sitemap-0.xml` leiten dorthin um (`deploy/nginx/site.conf`), weil die
+  Crawler sie in der Hand haben.
 - Fonts selbst gehostet (`public/fonts/`), kein externes CDN.
 - Hosting: siehe Abschnitt „Hosting auf neuem VPS“ – statisches Build-Verzeichnis `web/dist/` wird von Nginx ausgeliefert.
 
