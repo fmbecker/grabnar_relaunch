@@ -13,7 +13,7 @@ Legende: 🤖 kann Claude Code weitgehend allein · 👤 braucht Felix (Zugänge
 - [x] 🤖 `ServiceIndexPage` = Leistungskategorie (Icon, Kurzbeschreibung, Titelbild), `ServiceGridBlock` mit Quelle Kategorien/Kategorie/manuell, Navigation mit Dropdown (Desktop) bzw. aufklappbar (Mobil)
 - [x] 🤖 `manage.py import_legacy`: baut den kompletten Seitenbaum aus `docs/content-export/` (4 Kategorien, 22 Leistungen, Kontakt, Karriere, Impressum/Datenschutz/AGB), Kontaktdaten und 28 Redirects aus `docs/redirects.csv`. `seed_dev` = `import_legacy` + Platzhalterbilder (Beispiel-Stellen nur mit `--demo-jobs`)
 - [x] Entscheidung Hosting: ~~alles auf dem bestehenden Linode-VPS, kein DNS-Wechsel~~ → **neuer VPS** (OS des Linode zu alt), Abnahme unter `mbg.aivii.de`, danach DNS-Umzug von `grabnar.de` (20.11.2026, `docs/03-technik.md`, `docs/09-domainumzug.md`)
-- [ ] 👤 nginx-Lücke CVE-2026-123007 (HTTP/2, aus der Ferne ausnutzbar, 18.11.2026): **Auf dem neuen Server erledigt** – dort läuft 1.30.7 aus dem nginx.org-Repository, `deploy/check-nginx.sh` bricht den Deploy auf älteren Versionen ab (geprüft am 21.12.2026). Offen bleibt der **Altserver**, der bis zur Abschaltung weiterläuft. Er bedient zwar keine Domain mehr, wäre aber sofort wieder exponiert, wenn das DNS zur Sicherheit auf die alte IP zurückgedreht wird (`docs/09-domainumzug.md`). Entweder dort aktualisieren oder HTTP/2 abschalten – oder den Server abschalten, siehe unten
+- [x] 👤 nginx-Lücke CVE-2026-123007 (HTTP/2, aus der Ferne ausnutzbar, 18.11.2026): erledigt auf beiden Wegen. Auf dem neuen Server läuft 1.30.7 aus dem nginx.org-Repository, und `deploy/check-nginx.sh` bricht den Deploy auf älteren Versionen ab (geprüft am 21.12.2026). Der **Altserver**, der die veraltete Version fuhr, ist am 21.12.2026 abgeschaltet – damit ist dort nichts mehr zu aktualisieren und nichts mehr erreichbar
 - [x] 👤 Neuen VPS bestellen (2 GB RAM reichen, aktuelles Ubuntu LTS), DNS `mbg.aivii.de` darauf (erledigt; der Server läuft, Einrichtung am 22.11.2026)
 - [x] Logo (`docs/assets/logo-mbgrabnar.png`) und Markenfarben (`#2D78BC`, `#8BC1E5`) von der Altseite übernommen
 - [ ] 👤 Eigene Fotos (Team, Objekte, Fahrzeuge) sammeln → Wagtail-Mediathek
@@ -146,8 +146,8 @@ Legende: 🤖 kann Claude Code weitgehend allein · 👤 braucht Felix (Zugänge
 - [ ] 👤 Domain-Verwalter vorab: TTL von `grabnar.de`/`www` auf 300 s, Termin für den Umzug
 - [x] 🤝 Domainumzug nach `docs/09-domainumzug.md` (DNS, Zertifikat, `web.env`/`cms.env`, `grabnar.conf`, Rebuild, Prüfliste) (27.11.2026, live unter `https://www.grabnar.de`)
 - [ ] 🤖 Nach Go-Live: 404-Check, Search Console Sitemap
-- [ ] 👤 Vor dem Abschalten: Mediathek der Altseite (`/home/mbgsite/media/`, 135 Bilder) und einen MySQL-Dump offline sichern
-- [ ] 👤 Altserver nach 4 Wochen abschalten
+- [ ] 👤 Mediathek der Altseite (`/home/mbgsite/media/`, 135 Bilder) und MySQL-Dump offline sichern. **Der Altserver ist seit dem 21.12.2026 abgeschaltet** – ob das vorher geschehen ist, ist hier nicht festgehalten. Wenn nicht, hängt alles daran, ob beim Anbieter noch ein Backup oder ein Abbild der Instanz liegt; das verfällt je nach Tarif nach Tagen. Die Inhalte der Altseite selbst sind nicht verloren, sie stecken als Export in `docs/content-export/` und im neuen CMS – es geht um die Originalbilder in voller Auflösung und die Datenbank
+- [x] 👤 Altserver nach 4 Wochen abschalten (am 21.12.2026 abgeschaltet, knapp vier Wochen nach dem DNS-Umzug). Damit entfällt der Rückfallweg über die alte IP, siehe `docs/09-domainumzug.md`, Abschnitt „Zurück“
 
 ## Später / Ideen
 
